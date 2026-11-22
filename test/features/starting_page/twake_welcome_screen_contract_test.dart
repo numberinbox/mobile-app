@@ -213,7 +213,7 @@ void main() {
       expect(find.text(phase == OtpPhase.phone
           ? 'Your phone number' : 'Enter SMS code'), findsOneWidget);
       expect(find.text('Email, reimagined with your number.'), findsNothing);
-      expect(find.text('By continuing, you are agreeing to our'), findsNothing);
+      expect(find.text('By continuing, you are agreeing to our'), findsOneWidget);
       expect(find.text('Privacy policy'), findsOneWidget);
       expect(find.text(phase == OtpPhase.phone ? 'Send code' : 'Verify'), findsOneWidget);
       if (phase == OtpPhase.code) {

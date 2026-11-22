@@ -24,3 +24,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Codex chat, November 22, 2026, selecting “Simplify text only” and approving the TDD implementation plan.
 - Why: Reduce repeated text while preserving a clear OTP destination and correction action.
 - Scope: NumberInbox welcome view only; authentication, correction behavior, and the branding geometry in ADR 0125 remain unchanged.
+
+## 2026-11-22, [UX] Preserve inherited privacy wording
+
+- Decision: Replaces the footer portion of the decision of 2026-11-22, “Simplify welcome copy and retain large branding”: both welcome phases retain “By continuing, you are agreeing to our” above the Privacy policy link; approved NumberInbox phone and OTP copy remains.
+- Decided by: Manish Thakur, Codex chat, November 22, 2026, directing preservation of upstream behavior except changes required by NumberInbox functionality.
+- Why: The privacy sentence originates upstream and its removal is unnecessary for the custom OTP flow.
+- Scope: NumberInbox welcome footer; future fork changes continue to follow the existing upstream-parity policy.

@@ -94,6 +94,14 @@ class TwakeWelcomeView extends GetWidget<TwakeWelcomeController> {
                                 ),
                               ],
                               const SizedBox(height: 32),
+                              const Text(
+                                'By continuing, you are agreeing to our',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: NumberInboxPalette.navy,
+                                ),
+                              ),
                               InkWell(
                                 onTap: () => AppUtils.launchLink(AppConfig.linagoraPrivacyUrl),
                                 child: const Text(

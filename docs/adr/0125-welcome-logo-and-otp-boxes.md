@@ -75,3 +75,11 @@ cover 320/900-unit widths, keyboard insets, 200% text, and RTL.
 - Rendered phone and code widget previews at 390 × 844 for visual inspection; no screenshot goldens added.
 - Device checks: no Android emulator connected. iOS simulators were available, but a live sign-in walkthrough was not completed; widget checks do not establish physical SMS delivery or autofill.
 - `dart analyze --no-fatal-warnings .`: exit 0, existing 90 diagnostics and zero errors. `git diff --check` passed.
+
+## Preserve the upstream privacy sentence (2026-11-22)
+
+After confirming that the agreement sentence originates upstream, the owner
+requested its retention. This supersedes the agreement-sentence removal above:
+both phases again show “By continuing, you are agreeing to our” before the
+existing Privacy policy link. The approved NumberInbox phone/OTP wording and
+large branding remain. Screen-contract tests require the sentence in both phases.
