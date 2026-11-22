@@ -54,3 +54,24 @@ Baseline revision: `46fc264e4`.
   warnings or errors. `git diff --check` passed.
 - The owner reported the flow works. Separate Android and iOS simulator
   walkthroughs were not completed by Codex for this revision.
+
+## Concise welcome copy (2026-11-22)
+
+The owner selected text-only simplification over the compact verification header
+shown in the design mockup. Both phases retain the existing splash-sized mark,
+centered wordmark, assets and layout geometry. Phone entry reads “Your phone
+number”. Verification reads “Enter SMS code”, then “Sent to” and the full bold
+international destination on its existing separate line. The correction label is
+“Change number”; its key and behavior are unchanged. Both phases remove the
+brand tagline and agreement sentence and retain the existing Privacy policy link.
+
+TDD: the two new `uses concise welcome copy` screen-contract tests failed against
+the old headings before the view change. Regression coverage retains logo sizing,
+OTP correction/loading, and keyboard activation; phone and verification layouts
+cover 320/900-unit widths, keyboard insets, 200% text, and RTL.
+
+- RED: `flutter test --no-pub test/features/starting_page/twake_welcome_screen_contract_test.dart --name 'uses concise welcome copy' --reporter expanded`: two expected missing-heading failures.
+- GREEN: `flutter test --no-pub test/features/starting_page test/features/numberinbox/phone_number_parser_test.dart test/branding/primary_action_palette_test.dart --reporter expanded`: all 133 tests passed.
+- Rendered phone and code widget previews at 390 × 844 for visual inspection; no screenshot goldens added.
+- Device checks: no Android emulator connected. iOS simulators were available, but a live sign-in walkthrough was not completed; widget checks do not establish physical SMS delivery or autofill.
+- `dart analyze --no-fatal-warnings .`: exit 0, existing 90 diagnostics and zero errors. `git diff --check` passed.

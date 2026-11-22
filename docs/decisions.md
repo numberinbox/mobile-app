@@ -17,3 +17,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Codex chat, November 22, 2026, approving the CI warning-handling fix.
 - Why: The inherited analysis action fails on Dart's warning exit code despite its nonfatal warning settings, blocking exact-commit device validation after the upstream sync.
 - Scope: The Analyze step in the public mobile-app workflow; Android/iOS device integration and backend configuration remain in private CI.
+
+## 2026-11-22, [UX] Simplify welcome copy and retain large branding
+
+- Decision: Phone entry uses “Your phone number”; verification uses “Enter SMS code”, “Sent to”, and “Change number”; both phases omit the tagline and agreement sentence while retaining the privacy link and existing large centered branding.
+- Decided by: Manish Thakur, Codex chat, November 22, 2026, selecting “Simplify text only” and approving the TDD implementation plan.
+- Why: Reduce repeated text while preserving a clear OTP destination and correction action.
+- Scope: NumberInbox welcome view only; authentication, correction behavior, and the branding geometry in ADR 0125 remain unchanged.

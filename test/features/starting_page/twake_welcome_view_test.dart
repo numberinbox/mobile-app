@@ -185,7 +185,7 @@ void main() {
       expect(find.byWidgetPredicate((widget) =>
         widget is SvgPicture && widget.semanticsLabel == 'NumberInbox'),
         findsOneWidget);
-      expect(find.text('Email, reimagined with your number.'), findsOneWidget);
+      expect(find.text('Email, reimagined with your number.'), findsNothing);
     });
 
     testWidgets('does not render Twake branding', (tester) async {
@@ -303,7 +303,7 @@ void main() {
       final code = find.byKey(const Key('otp_code_field'));
       final send = find.byKey(const Key('otp_send_cta'));
       final verify = find.byKey(const Key('otp_verify_cta'));
-      final change = find.text('Change phone number');
+      final change = find.text('Change number');
 
       await tester.enterText(phone, '812345678');
       await tester.tap(send);

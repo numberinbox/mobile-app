@@ -64,21 +64,13 @@ class TwakeWelcomeView extends GetWidget<TwakeWelcomeController> {
                           fit: BoxFit.contain,
                         ),
                         const SizedBox(height: 12),
-                        const Text(
-                          'Email, reimagined with your number.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: NumberInboxPalette.navy,
-                          ),
-                        ),
                         const Spacer(flex: 2),
                         GetBuilder<TwakeWelcomeController>(
                           builder: (ctrl) => Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (ctrl.phase == OtpPhase.phone) ...[
-                                _buildPhaseHeading('Enter your phone number'),
+                                _buildPhaseHeading('Your phone number'),
                                 const SizedBox(height: 16),
                                 _buildPhoneRow(context, ctrl),
                                 const SizedBox(height: 16),
@@ -102,14 +94,6 @@ class TwakeWelcomeView extends GetWidget<TwakeWelcomeController> {
                                 ),
                               ],
                               const SizedBox(height: 32),
-                              const Text(
-                                'By continuing, you are agreeing to our',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                  color: NumberInboxPalette.navy,
-                                ),
-                              ),
                               InkWell(
                                 onTap: () => AppUtils.launchLink(AppConfig.linagoraPrivacyUrl),
                                 child: const Text(
@@ -156,11 +140,11 @@ class TwakeWelcomeView extends GetWidget<TwakeWelcomeController> {
     final destination = ctrl.otpDestination;
     return Column(
       children: [
-        _buildPhaseHeading('Verify your number'),
+        _buildPhaseHeading('Enter SMS code'),
         if (destination != null) ...[
           const SizedBox(height: 8),
           const Text(
-            'We sent a 6-digit code to',
+            'Sent to',
             textAlign: TextAlign.center,
             style: TextStyle(color: NumberInboxPalette.navy),
           ),
@@ -188,7 +172,7 @@ class TwakeWelcomeView extends GetWidget<TwakeWelcomeController> {
                   ctrl.changePhoneNumber();
                 },
           child: const Text(
-            'Change phone number',
+            'Change number',
             textAlign: TextAlign.center,
             style: TextStyle(decoration: TextDecoration.underline),
           ),

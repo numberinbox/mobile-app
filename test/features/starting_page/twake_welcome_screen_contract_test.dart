@@ -204,6 +204,25 @@ void main() {
           as BoxDecoration;
 
   for (final phase in OtpPhase.values) {
+    testWidgets('$phase uses concise welcome copy', (tester) async {
+      await pumpPhase(tester, configure: (c) {
+        c.onCountrySelected(countryForRegionCode('TH'));
+        c.phoneController.text = '812345678';
+        c.phase = phase;
+      });
+      expect(find.text(phase == OtpPhase.phone
+          ? 'Your phone number' : 'Enter SMS code'), findsOneWidget);
+      expect(find.text('Email, reimagined with your number.'), findsNothing);
+      expect(find.text('By continuing, you are agreeing to our'), findsNothing);
+      expect(find.text('Privacy policy'), findsOneWidget);
+      expect(find.text(phase == OtpPhase.phone ? 'Send code' : 'Verify'), findsOneWidget);
+      if (phase == OtpPhase.code) {
+        expect(find.text('Sent to'), findsOneWidget);
+        expect(find.text('+66 81 234 5678'), findsOneWidget);
+        expect(find.text('Change number'), findsOneWidget);
+      }
+    });
+
     testWidgets('$phase logo has the same visible size as the splash', (
       tester,
     ) async {
@@ -268,6 +287,27 @@ void main() {
   });
 
   for (final width in [320.0, 900.0]) {
+    testWidgets('phone copy fits width $width with keyboard, RTL and large text', (tester) async {
+      await tester.binding.setSurfaceSize(Size(width, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pumpPhase(tester, scale: 2, keyboard: 260,
+        direction: TextDirection.rtl, configure: (c) {
+          c.error = 'Please enter a valid phone number.';
+        });
+      for (final finder in [
+        find.text('Your phone number'),
+        find.byKey(const Key('otp_country_picker')),
+        find.byKey(const Key('otp_phone_field')),
+        find.byKey(const Key('otp_send_cta')),
+        find.byKey(const Key('otp_error')),
+        find.text('Privacy policy'),
+      ]) {
+        await tester.ensureVisible(finder);
+        expect(finder.hitTestable(), findsOneWidget);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets(
       'OTP layout fits width $width with keyboard, RTL and large text',
       (tester) async {
@@ -308,6 +348,11 @@ void main() {
         await tester.ensureVisible(find.byKey(const Key('otp_verify_cta')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('otp_verify_cta')), findsOneWidget);
+        for (final finder in [find.byKey(const Key('otp_error')), find.text('Privacy policy')]) {
+          await tester.ensureVisible(finder);
+          expect(finder.hitTestable(), findsOneWidget);
+        }
+        expect(tester.takeException(), isNull);
       },
     );
   }
@@ -324,7 +369,7 @@ void main() {
     final change = find.byKey(const Key('otp_change_phone_number'));
     await tester.ensureVisible(change);
     final node = tester.getSemantics(change).getSemanticsData();
-    expect(node.label, 'Change phone number');
+    expect(node.label, 'Change number');
     expect(node.hasAction(ui.SemanticsAction.tap), isTrue);
     semantics.dispose();
 
