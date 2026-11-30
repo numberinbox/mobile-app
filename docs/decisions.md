@@ -38,3 +38,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Codex chat, November 29, 2026, approving the TDD country-selection race fix.
 - Why: Opening the country sheet with populated input can trigger a duplicate blur commit and cause the valid resolved recipient to be discarded as stale.
 - Scope: The NumberInbox phone-suggestion branch of the shared recipient widget; parser rules, controller revision guards, ordinary email entry and Outbox handling are unchanged.
+
+## 2026-11-30, [UI] Remove the duplicate phone-entry heading
+
+- Decision: Replaces the phone-heading portion of the decision of 2026-11-22, “Simplify welcome copy and retain large branding”: phone entry omits “Your phone number” and its associated gap, retaining the field's “Phone number” hint; verification keeps its heading and both phases retain upstream privacy wording.
+- Decided by: Manish Thakur, Codex chat, November 30, 2026, identifying the heading as redundant and requesting the change.
+- Why: The custom phone-entry field already identifies the required input.
+- Scope: NumberInbox welcome phone-entry phase only.

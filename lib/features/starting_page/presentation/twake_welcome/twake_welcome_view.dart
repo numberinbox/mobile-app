@@ -70,8 +70,6 @@ class TwakeWelcomeView extends GetWidget<TwakeWelcomeController> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (ctrl.phase == OtpPhase.phone) ...[
-                                _buildPhaseHeading('Your phone number'),
-                                const SizedBox(height: 16),
                                 _buildPhoneRow(context, ctrl),
                                 const SizedBox(height: 16),
                                 _buildSendCodeButton(context, ctrl),

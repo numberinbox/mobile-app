@@ -210,8 +210,13 @@ void main() {
         c.phoneController.text = '812345678';
         c.phase = phase;
       });
-      expect(find.text(phase == OtpPhase.phone
-          ? 'Your phone number' : 'Enter SMS code'), findsOneWidget);
+      expect(find.text('Your phone number'), findsNothing);
+      expect(find.text('Enter SMS code'),
+          phase == OtpPhase.code ? findsOneWidget : findsNothing);
+      if (phase == OtpPhase.phone) {
+        expect(tester.widget<TextField>(find.byKey(const Key('otp_phone_field')))
+            .decoration?.hintText, 'Phone number');
+      }
       expect(find.text('Email, reimagined with your number.'), findsNothing);
       expect(find.text('By continuing, you are agreeing to our'), findsOneWidget);
       expect(find.text('Privacy policy'), findsOneWidget);
@@ -295,7 +300,6 @@ void main() {
           c.error = 'Please enter a valid phone number.';
         });
       for (final finder in [
-        find.text('Your phone number'),
         find.byKey(const Key('otp_country_picker')),
         find.byKey(const Key('otp_phone_field')),
         find.byKey(const Key('otp_send_cta')),

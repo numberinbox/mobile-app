@@ -83,3 +83,10 @@ requested its retention. This supersedes the agreement-sentence removal above:
 both phases again show “By continuing, you are agreeing to our” before the
 existing Privacy policy link. The approved NumberInbox phone/OTP wording and
 large branding remain. Screen-contract tests require the sentence in both phases.
+
+## Remove duplicate phone heading (2026-11-30)
+
+The owner requested removal of “Your phone number” because the phone field
+already supplies the “Phone number” hint. The heading and its 16-unit gap are
+removed only from phone entry. Verification keeps “Enter SMS code”; the large
+branding and inherited privacy wording remain unchanged.
