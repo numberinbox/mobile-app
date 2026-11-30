@@ -31,3 +31,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Codex chat, November 22, 2026, directing preservation of upstream behavior except changes required by NumberInbox functionality.
 - Why: The privacy sentence originates upstream and its removal is unnecessary for the custom OTP flow.
 - Scope: NumberInbox welcome footer; future fork changes continue to follow the existing upstream-parity policy.
+
+## 2026-11-29, [UX] Clear phone suggestion input before country resolution
+
+- Decision: NumberInbox phone suggestion selection captures the candidate, clears the editor and closes suggestions before committing and opening country selection; cancellation retains the unresolved chip and genuine recipient edits still invalidate pending results.
+- Decided by: Manish Thakur, Codex chat, November 29, 2026, approving the TDD country-selection race fix.
+- Why: Opening the country sheet with populated input can trigger a duplicate blur commit and cause the valid resolved recipient to be discarded as stale.
+- Scope: The NumberInbox phone-suggestion branch of the shared recipient widget; parser rules, controller revision guards, ordinary email entry and Outbox handling are unchanged.

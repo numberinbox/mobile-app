@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:core/presentation/extensions/color_extension.dart';
 import 'package:core/presentation/resources/image_paths.dart';
 import 'package:core/presentation/utils/responsive_utils.dart';
@@ -496,6 +498,40 @@ void main() {
       tester.testTextInput.enterText(text);
       await tester.pumpAndSettle();
     }
+
+    testWidgets('phone suggestion clears editor before pending resolution', (tester) async {
+      final pending = Completer<void>();
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      var updates = 0;
+      var resolves = 0;
+      var inputAtResolution = '';
+      await pumpRow(tester, prefix: PrefixEmailAddress.to,
+        toState: PrefixRecipientState.enabled, textController: controller,
+        onUpdateListEmailAddressAction: (_, values) {
+          updates++;
+          expect(values.single.email, '9876543210');
+        },
+        onSuggestionEmailAddress: (_, {limit}) async => [],
+        onResolvePhoneRecipientAction: (_, recipient) {
+          resolves++;
+          inputAtResolution = controller.text;
+          return pending.future;
+        });
+      await typeQuery(tester, '9876543210');
+      final item = tester.widget<RecipientSuggestionItemWidget>(find.byType(RecipientSuggestionItemWidget));
+      item.onSelectedAction!(item.emailAddress);
+      await tester.pump();
+      final clearedWhilePending = controller.text.isEmpty;
+      final overlayClosed = find.byType(RecipientSuggestionItemWidget).evaluate().isEmpty;
+      pending.complete();
+      await tester.pumpAndSettle();
+      expect(inputAtResolution, isEmpty);
+      expect(clearedWhilePending, isTrue);
+      expect(overlayClosed, isTrue);
+      expect(updates, 1);
+      expect(resolves, 1);
+    });
 
     testWidgets('pointer selection of a raw suggestion requests a country',
         (tester) async {

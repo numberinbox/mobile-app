@@ -260,3 +260,21 @@ store submission, and no such action was initiated.
   These source revisions contain the code exercised above; the report's own final
   documentation revision is discoverable through Git history. No implementation
   MR was opened or updated, so no MR review-request comment was needed.
+
+## 2026-11-30: Phone suggestion country-selection race
+
+The NumberInbox pointer-suggestion branch awaited country resolution before
+resetting the editor. Opening the sheet could blur the populated editor, causing
+a duplicate raw-recipient commit and invalidating the pending resolution revision.
+The focused fix captures the candidate and resets/closes the editor synchronously
+before committing the chip and opening the sheet. The controller's stale-edit
+protection and strict country parser are unchanged.
+
+- RED: `flutter test --no-pub test/features/composer/presentation/widgets/recipient_composer_widget_test.dart test/features/composer/presentation/composer_controller_test.dart --name 'phone suggestion' --reporter expanded`. The pending resolver observed populated input. After correcting the test scaffold's overlay placement, real pointer taps and India selection failed for To/Cc/Bcc: expected `+919876543210@numberinbox.com`, actual `9876543210`.
+- GREEN: the same focused command passed all four initial regressions after the ordering change.
+- Regression: `flutter test --no-pub test/features/numberinbox test/features/composer --reporter expanded` passed all 851 tests, including added real-sheet cancellation and invalid-country-then-valid retry cases, plus existing stale-edit/removal/disposal protections.
+- `dart analyze --no-fatal-warnings .` exited 0 with the existing 90 diagnostics and zero errors. `git diff --check` passed.
+- `flutter build apk --debug --no-pub` succeeded; installed with `adb install -r` on `ni-ci-api30` and launched successfully. App data was not cleared. The emulator was signed out, so live composer verification and its resolved-chip screenshot remain pending sign-in. No real email was sent.
+- Existing local JMAP diagnostics, app-version edits and incident notes are outside this patch. No dependency or backend changes were made.
+
+The owner subsequently reported that testing works on November 30, 2026, and authorized committing and pushing the changes.

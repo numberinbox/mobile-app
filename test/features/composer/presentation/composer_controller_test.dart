@@ -1,3 +1,5 @@
+import 'package:tmail_ui_user/features/composer/presentation/widgets/recipient_composer_widget.dart';
+import 'package:tmail_ui_user/features/composer/presentation/widgets/recipient_suggestion_item_widget.dart';
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
@@ -5461,6 +5463,91 @@ void main() {
       releaseResolver.complete(null);
       await resolving;
     });
+
+    for (final (prefix, scenario) in [
+      (PrefixEmailAddress.to, 'valid'),
+      (PrefixEmailAddress.cc, 'valid'),
+      (PrefixEmailAddress.bcc, 'valid'),
+      (PrefixEmailAddress.to, 'cancel'),
+      (PrefixEmailAddress.to, 'invalid then valid'),
+    ]) {
+      testWidgets('phone suggestion resolves India with real focus for ${prefix.name}: $scenario', (tester) async {
+        composerController!.isEmailBodyLoaded = true;
+        final input = switch (prefix) {
+          PrefixEmailAddress.cc => composerController!.ccEmailAddressController,
+          PrefixEmailAddress.bcc => composerController!.bccEmailAddressController,
+          _ => composerController!.toEmailAddressController,
+        };
+        List<EmailAddress> recipients() => switch (prefix) {
+          PrefixEmailAddress.cc => composerController!.listCcEmailAddress,
+          PrefixEmailAddress.bcc => composerController!.listBccEmailAddress,
+          _ => composerController!.listToEmailAddress,
+        };
+        var commits = 0;
+        var blurs = 0;
+        await tester.pumpWidget(GetMaterialApp(
+          localizationsDelegates: const [AppLocalizationsDelegate(),
+            GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate],
+          supportedLocales: LocalizationService.supportedLocales,
+          home: Scaffold(body: Align(alignment: Alignment.topCenter,
+            child: SizedBox(width: 400, height: 100, child: Obx(() => RecipientComposerWidget(
+              prefix: prefix, listEmailAddress: recipients(), imagePaths: ImagePaths(), maxWidth: 400,
+              toState: PrefixRecipientState.enabled, ccState: PrefixRecipientState.enabled,
+              bccState: PrefixRecipientState.enabled, controller: input,
+              onFocusEmailAddressChangeAction: (p, focused) {
+                if (!focused) blurs++;
+                composerController!.onEmailAddressFocusChange(p, focused);
+              },
+              onUpdateListEmailAddressAction: (p, values) {
+                commits++;
+                composerController!.updateListEmailAddress(p, values);
+              },
+              onSuggestionEmailAddress: (_, {limit}) async => [],
+              onResolvePhoneRecipientAction: composerController!.resolveWidgetPhoneRecipient,
+            ))))),
+        ));
+        await tester.pumpAndSettle();
+        await tester.showKeyboard(find.byType(TextField));
+        await tester.enterText(find.byType(TextField), '9876543210');
+        await tester.pumpAndSettle();
+        final suggestion = find.byType(RecipientSuggestionItemWidget);
+        expect(suggestion.hitTestable(), findsOneWidget);
+        await tester.tap(suggestion);
+        await tester.pumpAndSettle();
+        expect(blurs, greaterThan(0));
+        if (scenario == 'cancel') {
+          await tester.tapAt(const Offset(10, 10));
+          await tester.pumpAndSettle();
+          expect(recipients().map((e) => e.email), ['9876543210']);
+          expect(input.text, isEmpty);
+          expect(composerController!.existEmailAddressInvalid, isTrue);
+          expect(commits, 1);
+          composerController!.handleClickSendButton(tester.element(find.byType(Scaffold)));
+          await tester.pumpAndSettle();
+          verifyZeroInteractions(mockCreateNewAndSendEmailInteractor);
+          return;
+        }
+        if (scenario == 'invalid then valid') {
+          await tester.enterText(find.byKey(const Key('country_search')), 'United States');
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('country_US')));
+          await tester.pumpAndSettle();
+          expect(find.byKey(const Key('country_validation_error')), findsOneWidget);
+          expect(recipients().single.email, '9876543210');
+        }
+        await tester.enterText(find.byKey(const Key('country_search')), 'India');
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('country_IN')));
+        await tester.pumpAndSettle();
+        expect(recipients().map((e) => e.email), ['+919876543210@numberinbox.com']);
+        expect(input.text, isEmpty);
+        expect(composerController!.existEmailAddressInvalid, isFalse);
+        expect(commits, 1);
+        expect(find.byType(RecipientSuggestionItemWidget), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('picker selection flows to the sheet and resolves unaided',
         (tester) async {

@@ -313,15 +313,19 @@ class _RecipientComposerWidgetState extends State<RecipientComposerWidget> {
                         onSelectedAction: (emailAddress) async {
                           if (suggestionEmailAddress.state == SuggestionEmailState.invalidPhone) {
                             final raw = suggestionEmailAddress.rawPhone ?? suggestionEmailAddress.emailAddress.emailAddress;
-                            await _commitPhoneRecipient(
-                              candidate: EmailAddress(
-                                suggestionEmailAddress.emailAddress.displayName,
-                                raw,
-                              ),
-                              stateSetter: stateSetter,
+                            final candidate = EmailAddress(
+                              suggestionEmailAddress.emailAddress.displayName,
+                              raw,
                             );
+                            // Opening the country sheet blurs the input. Clear it
+                            // first so blur cannot commit the same raw phone again
+                            // and invalidate the pending country resolution.
                             tagEditorState.resetTextField();
                             tagEditorState.closeSuggestionBox();
+                            await _commitPhoneRecipient(
+                              candidate: candidate,
+                              stateSetter: stateSetter,
+                            );
                             return;
                           }
                           if (!_isDuplicatedRecipient(emailAddress.emailAddress)) {
