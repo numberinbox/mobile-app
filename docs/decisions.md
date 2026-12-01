@@ -45,3 +45,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Codex chat, November 30, 2026, identifying the heading as redundant and requesting the change.
 - Why: The custom phone-entry field already identifies the required input.
 - Scope: NumberInbox welcome phone-entry phase only.
+
+## 2026-12-01, [UX] Defer raw phone country selection until commitment
+
+- Decision: NumberInbox no longer synthesizes a “Select country” suggestion for phone-shaped input while typing; committing a local number through Done or a delimiter retains the existing country-resolution flow, and genuine contact/email autocomplete remains available.
+- Decided by: Manish Thakur, Codex chat, December 1, 2026, requesting removal of the distracting popup and an updated Android build.
+- Why: An unfinished number should not display a redundant country-selection prompt before the user commits it.
+- Scope: The NumberInbox synthetic phone-suggestion fallback only; parser, stale-edit guards, and contact suggestions are unchanged.

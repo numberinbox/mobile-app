@@ -20,7 +20,6 @@ import 'package:model/extensions/list_email_address_extension.dart';
 import 'package:super_tag_editor/tag_editor.dart';
 import 'package:tmail_ui_user/features/base/model/ui_keys.dart';
 import 'package:tmail_ui_user/features/composer/presentation/extensions/list_address_extension.dart';
-import 'package:tmail_ui_user/features/composer/presentation/extensions/phone_input_extension.dart';
 import 'package:tmail_ui_user/features/composer/presentation/extensions/list_named_address_extension.dart';
 import 'package:tmail_ui_user/features/composer/presentation/extensions/mail_address_extension.dart';
 import 'package:tmail_ui_user/features/composer/presentation/extensions/prefix_email_address_extension.dart';
@@ -579,14 +578,6 @@ class _RecipientComposerWidgetState extends State<RecipientComposerWidget> {
     final currentTextOnTextField = widget.controller?.text ?? '';
     if (currentTextOnTextField.isEmpty) {
       return [];
-    }
-
-    if (tmailSuggestion.isEmpty && processedQuery.looksLikePhoneNumber) {
-      tmailSuggestion.add(SuggestionEmailAddress(
-        EmailAddress('', processedQuery),
-        state: SuggestionEmailState.invalidPhone,
-        rawPhone: processedQuery,
-      ));
     }
 
     return tmailSuggestion.toSet().toList();

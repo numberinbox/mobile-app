@@ -5470,6 +5470,8 @@ void main() {
       (PrefixEmailAddress.bcc, 'valid'),
       (PrefixEmailAddress.to, 'cancel'),
       (PrefixEmailAddress.to, 'invalid then valid'),
+      (PrefixEmailAddress.to, 'done'),
+      (PrefixEmailAddress.to, 'done cancel'),
     ]) {
       testWidgets('phone suggestion resolves India with real focus for ${prefix.name}: $scenario', (tester) async {
         composerController!.isEmailBodyLoaded = true;
@@ -5503,7 +5505,8 @@ void main() {
                 commits++;
                 composerController!.updateListEmailAddress(p, values);
               },
-              onSuggestionEmailAddress: (_, {limit}) async => [],
+              onSuggestionEmailAddress: (_, {limit}) async => scenario.startsWith('done')
+                  ? [] : [EmailAddress('Test contact', '9876543210')],
               onResolvePhoneRecipientAction: composerController!.resolveWidgetPhoneRecipient,
             ))))),
         ));
@@ -5512,11 +5515,16 @@ void main() {
         await tester.enterText(find.byType(TextField), '9876543210');
         await tester.pumpAndSettle();
         final suggestion = find.byType(RecipientSuggestionItemWidget);
-        expect(suggestion.hitTestable(), findsOneWidget);
-        await tester.tap(suggestion);
+        if (scenario.startsWith('done')) {
+          expect(suggestion, findsNothing);
+          await tester.testTextInput.receiveAction(TextInputAction.done);
+        } else {
+          expect(suggestion.hitTestable(), findsOneWidget);
+          await tester.tap(suggestion);
+        }
         await tester.pumpAndSettle();
         expect(blurs, greaterThan(0));
-        if (scenario == 'cancel') {
+        if (scenario.endsWith('cancel')) {
           await tester.tapAt(const Offset(10, 10));
           await tester.pumpAndSettle();
           expect(recipients().map((e) => e.email), ['9876543210']);

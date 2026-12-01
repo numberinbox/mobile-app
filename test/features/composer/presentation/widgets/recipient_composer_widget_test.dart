@@ -499,6 +499,22 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('typing a phone does not prompt before Done', (tester) async {
+      await pumpPhoneRow(tester, prefix: PrefixEmailAddress.to);
+      for (final number in ['8860', '9876543210']) {
+        await typeQuery(tester, number);
+        expect(find.byType(RecipientSuggestionItemWidget), findsNothing);
+        expect(resolveCalls, isEmpty);
+        expect(committed, isEmpty);
+        expect(textController.text, number);
+      }
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(committed.single.email, '9876543210');
+      expect(resolveCalls, ['to:9876543210']);
+      expect(textController.text, isEmpty);
+    });
+
     testWidgets('phone suggestion clears editor before pending resolution', (tester) async {
       final pending = Completer<void>();
       final controller = TextEditingController();
@@ -512,7 +528,7 @@ void main() {
           updates++;
           expect(values.single.email, '9876543210');
         },
-        onSuggestionEmailAddress: (_, {limit}) async => [],
+        onSuggestionEmailAddress: (_, {limit}) async => [EmailAddress('Test contact', '9876543210')],
         onResolvePhoneRecipientAction: (_, recipient) {
           resolves++;
           inputAtResolution = controller.text;

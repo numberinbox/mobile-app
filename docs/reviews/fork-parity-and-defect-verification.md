@@ -278,3 +278,15 @@ protection and strict country parser are unchanged.
 - Existing local JMAP diagnostics, app-version edits and incident notes are outside this patch. No dependency or backend changes were made.
 
 The owner subsequently reported that testing works on November 30, 2026, and authorized committing and pushing the changes.
+
+## 2026-12-01: Remove the synthetic phone suggestion while typing
+
+Removed only the NumberInbox fallback that synthesized a “Select country”
+suggestion when a phone-shaped query had no matching contacts. Actual contact
+and email suggestions remain. Done/delimiter commitment still resolves raw
+local numbers through the existing country sheet.
+
+- RED: the focused `typing a phone does not prompt before Done` widget test failed because the unfinished input `8860` displayed a suggestion.
+- GREEN: `flutter test --no-pub test/features/numberinbox test/features/composer --reporter expanded` passed all 854 tests. Added real-controller Done-to-country-sheet resolution and cancellation cases; retained pointer-race coverage with actual contact suggestions rather than the removed fallback.
+- `dart analyze --no-fatal-warnings .` exited 0 with the existing 90 diagnostics and no errors; `git diff --check` passed.
+- `flutter build apk --debug --no-pub` succeeded. Installed using `adb install -r` and launched on `emulator-5554`, preserving app data for owner testing. No real email sent.
