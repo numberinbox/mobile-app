@@ -20,6 +20,7 @@ import 'package:tmail_ui_user/features/base/extensions/discard_web_composers_on_
 import 'package:tmail_ui_user/features/base/extensions/handle_company_server_login_info_extension.dart';
 import 'package:tmail_ui_user/features/base/mixin/logout_mixin.dart';
 import 'package:tmail_ui_user/features/delegation/presentation/cleanup_ended_delegations.dart';
+import 'package:tmail_ui_user/features/delegation/presentation/utils/sign_in_email_link.dart';
 import 'package:tmail_ui_user/features/delegation/presentation/providers/delegation_session_cleanup.dart';
 import 'package:tmail_ui_user/features/base/mixin/popup_context_menu_action_mixin.dart';
 import 'package:tmail_ui_user/features/caching/caching_manager.dart';
@@ -51,6 +52,8 @@ import 'package:tmail_ui_user/features/push_notification/domain/usecases/get_sto
 import 'package:tmail_ui_user/features/push_notification/domain/usecases/revoke_platform_fcm_registration_interactor.dart';
 import 'package:tmail_ui_user/features/composer/presentation/manager/attachment_keyword_config_manager.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/bindings/fcm_interactor_bindings.dart';
+import 'package:tmail_ui_user/features/push_notification/presentation/notifier/fcm_bindings_registration_notifier.dart';
+import 'package:tmail_ui_user/main/providers/app_provider_container.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/bindings/web_socket_interactor_bindings.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/config/fcm_configuration.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/controller/fcm_message_controller.dart';
@@ -226,6 +229,7 @@ abstract class BaseController extends GetxController
       extras: {'auth_error_type': reason},
       webConsoleEnabled: true,
     );
+    keepSignInEmailLinkOfCurrentPage();
     clearDataAndGoToLoginPage();
   }
 
@@ -296,6 +300,7 @@ abstract class BaseController extends GetxController
       extras: {'auth_error_type': reason},
       webConsoleEnabled: true,
     );
+    keepSignInEmailLinkOfCurrentPage();
     clearDataAndGoToLoginPage();
   }
 
@@ -410,6 +415,7 @@ abstract class BaseController extends GetxController
       if (AppConfig.fcmAvailable) {
         await FcmConfiguration.initialize();
         FcmInteractorBindings().dependencies();
+        appProviderContainer.read(fcmBindingsRegistrationProvider.notifier).registered();
         FcmService.instance.initialStreamController();
         FcmMessageController.instance.initialize(accountId: accountId, session: session);
         FcmTokenController.instance.initialBindingInteractor();
@@ -526,7 +532,17 @@ abstract class BaseController extends GetxController
     }
   }
 
+  // Web basic auth keeps one login copy per tab; a user sign out must invalidate the others.
+  void _revokeOtherTabsOnWebBasicAuth() {
+    if (PlatformInfo.isWeb && !isAuthenticatedWithOidc) {
+      cachingManager.revokeOtherTabs();
+    }
+  }
+
   Future<void> _handleLogoutAction(Session? session, AccountId? accountId) async {
+    _revokeOtherTabsOnWebBasicAuth();
+    // A forced logout keeps the page for the same user, a sign out must not hand it to the next one on this tab.
+    discardSignInEmailLink();
     if (session == null || accountId == null) {
       await clearDataAndGoToLoginPage();
       return;
@@ -557,6 +573,7 @@ abstract class BaseController extends GetxController
   }) async {
     _LogoutToSignInOutcome outcome;
     try {
+      _revokeOtherTabsOnWebBasicAuth();
       await removeDelegatedComposerSnapshotsOnLogout(
         session: session,
         personalAccountId: accountId,

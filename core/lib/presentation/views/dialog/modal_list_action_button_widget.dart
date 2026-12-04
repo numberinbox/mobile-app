@@ -14,6 +14,7 @@ class ModalListActionButtonWidget extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
   final bool isPositiveActionEnabled;
   final bool isProgressing;
+  final Color positiveColor;
 
   const ModalListActionButtonWidget({
     super.key,
@@ -23,6 +24,7 @@ class ModalListActionButtonWidget extends StatelessWidget {
     required this.onNegativeAction,
     this.isPositiveActionEnabled = true,
     this.isProgressing = false,
+    this.positiveColor = AppColor.primaryMain,
     this.padding,
     this.positiveKey,
     this.negativeKey,
@@ -47,9 +49,9 @@ class ModalListActionButtonWidget extends StatelessWidget {
         key: positiveKey,
         label: positiveLabel,
         backgroundColor: isPositiveActionEnabled
-            ? null
+            ? (positiveColor == AppColor.primaryMain ? null : positiveColor)
             : AppColor.profileMenuDivider.withValues(alpha: 0.12),
-        backgroundGradient: isPositiveActionEnabled
+        backgroundGradient: isPositiveActionEnabled && positiveColor == AppColor.primaryMain
             ? NumberInboxPalette.primaryActionGradient
             : null,
         textColor: isPositiveActionEnabled
@@ -65,7 +67,8 @@ class ModalListActionButtonWidget extends StatelessWidget {
       child: ConfirmDialogButton(
         label: positiveLabel,
         padding: EdgeInsets.zero,
-        backgroundGradient: NumberInboxPalette.primaryActionGradient,
+        backgroundColor: positiveColor == AppColor.primaryMain ? null : positiveColor,
+        backgroundGradient: positiveColor == AppColor.primaryMain ? NumberInboxPalette.primaryActionGradient : null,
         child: CupertinoLoadingWidget(
           color: Colors.white,
           semanticLabel: positiveLabel,

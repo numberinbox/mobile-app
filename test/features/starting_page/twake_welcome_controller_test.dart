@@ -224,7 +224,7 @@ class NavigationCountingTwakeWelcomeController extends TwakeWelcomeController {
   int dashboardNavigations = 0;
 
   @override
-  void handleReloaded(Session session) {
+  Future<void> handleReloaded(Session session) async {
     dashboardNavigations++;
   }
 }

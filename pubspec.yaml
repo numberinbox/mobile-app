@@ -337,6 +337,8 @@ dev_dependencies:
 
   vm_service: 15.0.0
 
+  path_provider_platform_interface: 2.1.1
+
   plugin_platform_interface: 2.1.8
 
   sentry_dart_plugin: ^3.2.1
@@ -352,7 +354,7 @@ dependency_overrides:
   linagora_design_flutter:
     git:
       url: https://github.com/linagora/linagora-design-flutter.git
-      ref: bdc3dc62e885805fd352b259c0f2c59a7dfc5701
+      ref: eb29e0ff7c2b4d4cc9f9f4dbf9b7293bfe992f46
 
   ### Original dependency is abandoned, so we use fork
   intl_generator:

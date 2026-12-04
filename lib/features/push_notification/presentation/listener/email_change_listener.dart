@@ -15,6 +15,7 @@ import 'package:jmap_dart_client/jmap/core/state.dart' as jmap;
 import 'package:jmap_dart_client/jmap/core/user_name.dart';
 import 'package:jmap_dart_client/jmap/mail/email/email.dart';
 import 'package:model/email/email_property.dart';
+import 'package:model/extensions/account_id_extensions.dart';
 import 'package:model/email/presentation_email.dart';
 import 'package:model/extensions/list_presentation_email_extension.dart';
 import 'package:model/extensions/list_presentation_mailbox_extension.dart';
@@ -25,6 +26,7 @@ import 'package:tmail_ui_user/features/email/domain/model/detailed_email.dart';
 import 'package:tmail_ui_user/features/email/domain/state/get_detailed_email_by_id_state.dart';
 import 'package:tmail_ui_user/features/email/domain/state/get_stored_state_email_state.dart';
 import 'package:tmail_ui_user/features/email/domain/usecases/get_list_detailed_email_by_id_interator.dart';
+import 'package:tmail_ui_user/features/delegation/domain/extensions/session_delegation_extension.dart';
 import 'package:tmail_ui_user/features/email/domain/usecases/get_stored_email_state_interactor.dart';
 import 'package:tmail_ui_user/features/email/domain/usecases/store_list_new_email_interator.dart';
 import 'package:tmail_ui_user/features/email/presentation/action/email_ui_action.dart';
@@ -44,6 +46,7 @@ import 'package:tmail_ui_user/features/push_notification/domain/usecases/get_sto
 import 'package:tmail_ui_user/features/push_notification/domain/usecases/store_email_delivery_state_interactor.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/action/push_notification_state_change_action.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/listener/change_listener.dart';
+import 'package:tmail_ui_user/features/push_notification/presentation/model/notification_owner.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/notification/local_notification_manager.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/notification/numberinbox_notification_target.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/utils/fcm_utils.dart';
@@ -53,6 +56,7 @@ import 'package:tmail_ui_user/main/utils/ios_sharing_manager.dart';
 typedef PresentLocalPushEmails = Future<void> Function({
   required UserName userName,
   required List<PresentationEmail> emailList,
+  NotificationOwner? owner,
 });
 
 class EmailChangeListener extends ChangeListener {
@@ -108,8 +112,10 @@ class EmailChangeListener extends ChangeListener {
         getMailboxesNotPutNotificationsInteractor,
     required PresentLocalPushEmails presentLocalPush,
     MailboxDashBoardController? dashBoardController,
+    GetStoredEmailStateInteractor? getStoredEmailStateInteractor,
   })  : _presentLocalPush = presentLocalPush,
         _dashBoardController = dashBoardController,
+        _getStoredEmailStateInteractor = getStoredEmailStateInteractor,
         _getStoredEmailDeliveryStateInteractor =
             getStoredEmailDeliveryStateInteractor,
         _storeEmailDeliveryStateInteractor = storeEmailDeliveryStateInteractor,
@@ -138,6 +144,7 @@ class EmailChangeListener extends ChangeListener {
     required List<PresentationEmail> emailList,
     required AccountId accountId,
     Future<bool> Function()? canDisplay,
+    NotificationOwner? owner,
   }) async {
     if (emailList.isEmpty) return;
     final selectedEmails = emailList.selectEmailsForNotification();
@@ -149,15 +156,19 @@ class EmailChangeListener extends ChangeListener {
         title: presentationEmail.subject ?? '',
         message: presentationEmail.preview,
         emailAddress: presentationEmail.firstFromAddress,
-        payload: presentationEmail.id == null
-            ? NotificationPayload(emailId: presentationEmail.id).encodeToString
+        payload: owner != null || presentationEmail.id == null
+            ? NotificationPayload(
+                emailId: presentationEmail.id,
+                accountId: owner?.accountId,
+              ).encodeToString
             : NumberInboxNotificationTarget(
                 accountId: accountId.id.value,
                 emailId: presentationEmail.id!.id.value,
               ).encode(),
         canDisplay: canDisplay,
         groupId: userName.value,
-        silent: PlatformInfo.isAndroid,
+        ownerName: owner?.name,
+        tag: owner?.accountId.asString,
       );
     }
 
@@ -440,6 +451,11 @@ class EmailChangeListener extends ChangeListener {
     consumeState(_getStoredEmailStateInteractor!.execute(session, accountId));
   }
 
+  void _storeLatestDeliveryState(AccountId accountId, UserName userName) {
+    final newState = _newStateEmailDeliveryByAccount[_accountKey(accountId)];
+    if (newState != null) _storeEmailDeliveryStateAction(accountId, userName, newState);
+  }
+
   void _getEmailChangesAction(
     jmap.State state,
     AccountId? accountId,
@@ -484,7 +500,11 @@ class EmailChangeListener extends ChangeListener {
       final session = accountId == null
           ? _session
           : _sessionByAccount[_accountKey(accountId)] ?? _session;
-      if (accountId != null && session != null) {
+      if (accountId == null || session == null) return false;
+      if (session.isDelegatedAccount(accountId)) {
+        // Its email cache state is only as fresh as the last time it was shown, diffing from it would notify old emails.
+        _storeLatestDeliveryState(accountId, failure.userName ?? session.username);
+      } else {
         _getStoredEmailState(accountId, session);
       }
     } else if (failure is GetMailboxesNotPutNotificationsFailure) {
@@ -528,7 +548,11 @@ class EmailChangeListener extends ChangeListener {
     } else if (success is GetEmailChangesToRemoveNotificationSuccess) {
       _handleRemoveLocalNotification(
         userName: success.userName,
-        emailIds: success.emailIds
+        emailIds: success.emailIds,
+        tag: NotificationOwner.of(
+          _sessionByAccount[_accountKey(success.accountId)] ?? _session,
+          success.accountId,
+        )?.accountId.asString,
       );
     } else if (success is GetNewReceiveEmailFromNotificationSuccess) {
       return _getListDetailedEmailByIdAction(success.session, success.accountId, success.emailIds);
@@ -627,16 +651,18 @@ class EmailChangeListener extends ChangeListener {
     if (emailList.isEmpty) {
       return;
     }
+    final owner = NotificationOwner.of(_sessionByAccount[_accountKey(accountId)] ?? _session, accountId);
     final present = _presentLocalPush;
     if (present == null) {
-      await _presentWithSystemNotifications(accountId: accountId, userName: userName, emailList: emailList);
+      await _presentWithSystemNotifications(accountId: accountId, userName: userName, emailList: emailList, owner: owner);
     } else {
-      await present(userName: userName, emailList: emailList);
+      await present(userName: userName, emailList: emailList, owner: owner);
     }
   }
 
   void _handleRemoveNotificationWhenEmailMarkAsRead(jmap.State newState, AccountId accountId, Session? session) {
     if (FcmUtils.isPlatformPushState(newState)) return;
+    if (session != null) _sessionByAccount[_accountKey(accountId)] = session;
     if (_getEmailChangesToRemoveNotificationInteractor != null && session != null) {
       consumeState(_getEmailChangesToRemoveNotificationInteractor!.execute(
         session,
@@ -649,10 +675,11 @@ class EmailChangeListener extends ChangeListener {
 
   void _handleRemoveLocalNotification({
     required UserName userName,
-    required List<EmailId> emailIds
+    required List<EmailId> emailIds,
+    String? tag,
   }) async {
     log('EmailChangeListener::_handleRemoveLocalNotification():emailIds: $emailIds');
-    await Future.wait(emailIds.map((emailId) => LocalNotificationManager.instance.removeNotification(emailId.id.value)));
+    await Future.wait(emailIds.map((emailId) => LocalNotificationManager.instance.removeNotification(emailId.id.value, tag: tag)));
     await LocalNotificationManager.instance.removeGroupPushNotification(userName.value);
   }
 

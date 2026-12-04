@@ -98,9 +98,9 @@ class HiveCacheConfig {
   }
 
   Future<void> initializeEncryptionKey() async {
-    final encryptionKeyCacheManager = getBinding<EncryptionKeyCacheManager>() ?? getBinding<EncryptionKeyCacheManager>(tag: BindingTag.isolateTag);
+    final encryptionKeyCacheManager = _encryptionKeyCacheManager();
     if (encryptionKeyCacheManager == null) {
-      log('HiveCacheConfig::_initializeEncryptionKey(): encryptionKeyCacheManager not found');
+      log('HiveCacheConfig::initializeEncryptionKey(): encryptionKeyCacheManager not found');
       return;
     }
 
@@ -117,8 +117,12 @@ class HiveCacheConfig {
     await encryptionKeyCacheManager.storeEncryptionKey(EncryptionKeyCache(secureKeyEncode));
   }
 
+  EncryptionKeyCacheManager? _encryptionKeyCacheManager() =>
+      getBinding<EncryptionKeyCacheManager>() ??
+      getBinding<EncryptionKeyCacheManager>(tag: BindingTag.isolateTag);
+
   Future<Uint8List?> getEncryptionKey() async {
-    final encryptionKeyCacheManager = getBinding<EncryptionKeyCacheManager>() ?? getBinding<EncryptionKeyCacheManager>(tag: BindingTag.isolateTag);
+    final encryptionKeyCacheManager = _encryptionKeyCacheManager();
     if (encryptionKeyCacheManager == null) {
       // No key → an encrypted box (incl. the OIDC token box) opens without a
       // cipher and cannot be decrypted, surfacing later as a "no token" startup

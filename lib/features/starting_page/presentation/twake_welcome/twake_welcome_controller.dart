@@ -15,6 +15,7 @@ import 'package:tmail_ui_user/features/login/domain/repository/account_repositor
 import 'package:tmail_ui_user/features/login/domain/repository/credential_repository.dart';
 import 'package:core/data/utils/device_manager.dart';
 import 'package:tmail_ui_user/features/base/reloadable/reloadable_controller.dart';
+import 'package:tmail_ui_user/features/delegation/presentation/utils/forget_last_shown_account_on_sign_in.dart';
 import 'package:tmail_ui_user/features/home/domain/state/get_session_state.dart';
 import 'package:tmail_ui_user/features/mailbox_dashboard/presentation/model/dashboard_session_arguments.dart';
 import 'package:tmail_ui_user/features/numberinbox/auth/numberinbox_auth_client.dart';
@@ -363,9 +364,11 @@ class TwakeWelcomeController extends ReloadableController {
   }
 
   @override
-  void handleReloaded(Session session) {
+  Future<void> handleReloaded(Session session) async {
     _sessionTimer?.cancel();
     log('TwakeWelcomeController::handleReloaded: session fetched');
+    await forgetLastShownAccountOnSignIn(session);
+    if (isClosed) return;
     pushAndPopAll(
       RouteUtils.generateNavigationRoute(AppRoutes.dashboard),
       arguments: DashboardSessionArguments(session: session, fromCache: sessionLoadedFromCache),

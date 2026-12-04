@@ -488,18 +488,22 @@ class AppLocalizations {
   }
 
   String marked_star_multiple_item(int count) {
-    return Intl.message(
-        'Marked star $count item',
-        name: 'marked_star_multiple_item',
-        args: [count]
+    return Intl.plural(
+      count,
+      one: 'Starred 1 message',
+      other: 'Starred $count messages',
+      name: 'marked_star_multiple_item',
+      args: [count],
     );
   }
 
   String marked_unstar_multiple_item(int count) {
-    return Intl.message(
-        'Marked unstar $count item',
-        name: 'marked_unstar_multiple_item',
-        args: [count]
+    return Intl.plural(
+      count,
+      one: 'Unstarred 1 message',
+      other: 'Unstarred $count messages',
+      name: 'marked_unstar_multiple_item',
+      args: [count],
     );
   }
 
@@ -6417,6 +6421,173 @@ class AppLocalizations {
     return Intl.message(
       "Couldn't remove your access",
       name: 'couldNotRemoveYourAccess',
+    );
+  }
+
+  String get delegationByMe {
+    return Intl.message(
+      'By me',
+      name: 'delegationByMe',
+    );
+  }
+
+  String get delegationWithMe {
+    return Intl.message(
+      'With me',
+      name: 'delegationWithMe',
+    );
+  }
+
+  String get myDelegatesExplanation {
+    return Intl.message(
+      'Grant other people access to your email account. They will receive an email notification as soon as access has been granted.',
+      name: 'myDelegatesExplanation',
+    );
+  }
+
+  String get whoHasAccessToYourMailbox {
+    return Intl.message(
+      'Who has access to your mailbox',
+      name: 'whoHasAccessToYourMailbox',
+    );
+  }
+
+  String get noOneHasAccessYet {
+    return Intl.message(
+      'No one has access yet',
+      name: 'noOneHasAccessYet',
+    );
+  }
+
+  String get noOneHasAccessYetMessage {
+    return Intl.message(
+      'Add someone below to share access to your mailbox.',
+      name: 'noOneHasAccessYetMessage',
+    );
+  }
+
+  String get couldNotLoadDelegates {
+    return Intl.message(
+      "Couldn't load who has access to your mailbox",
+      name: 'couldNotLoadDelegates',
+    );
+  }
+
+  String get addDelegate {
+    return Intl.message(
+      'Add',
+      name: 'addDelegate',
+    );
+  }
+
+  String get delegateMailboxAccount {
+    return Intl.message(
+      'Delegate mailbox account',
+      name: 'delegateMailboxAccount',
+    );
+  }
+
+  String get addDelegatesExplanation {
+    return Intl.message(
+      "Give others full access to your mailbox. They'll get an email notification.",
+      name: 'addDelegatesExplanation',
+    );
+  }
+
+  String get delegateEmailAddressLabel {
+    return Intl.message(
+      'Email address',
+      name: 'delegateEmailAddressLabel',
+    );
+  }
+
+  String get delegateEmailAddressHint {
+    return Intl.message(
+      'name@company.com',
+      name: 'delegateEmailAddressHint',
+    );
+  }
+
+  String get couldNotAddDelegates {
+    return Intl.message(
+      "Couldn't add delegates",
+      name: 'couldNotAddDelegates',
+    );
+  }
+
+  String get someDelegatesCouldNotBeAdded {
+    return Intl.message(
+      "Some people couldn't be added. Remove them to continue.",
+      name: 'someDelegatesCouldNotBeAdded',
+    );
+  }
+
+  String get cannotDelegateToYourself {
+    return Intl.message(
+      "You can't give access to yourself",
+      name: 'cannotDelegateToYourself',
+    );
+  }
+
+  String get invalidDelegateEmailAddress {
+    return Intl.message(
+      'Enter a valid email address',
+      name: 'invalidDelegateEmailAddress',
+    );
+  }
+
+  String delegateHasBeenAdded(String delegate) {
+    return Intl.message(
+      '$delegate has been added',
+      name: 'delegateHasBeenAdded',
+      args: [delegate],
+    );
+  }
+
+  String delegatesHaveBeenAdded(int count) {
+    return Intl.message(
+      '$count delegates have been added',
+      name: 'delegatesHaveBeenAdded',
+      args: [count],
+    );
+  }
+
+  String alreadyHasDelegateAccess(String emailAddress) {
+    return Intl.message(
+      '$emailAddress already has access',
+      name: 'alreadyHasDelegateAccess',
+      args: [emailAddress],
+    );
+  }
+
+  String get removeDelegateAccessTitle {
+    return Intl.message(
+      'Remove delegate access?',
+      name: 'removeDelegateAccessTitle',
+    );
+  }
+
+  String removeDelegateAccessMessage(String delegate) {
+    return Intl.message(
+      "$delegate will no longer be able to read or send emails from your mailbox.",
+      name: 'removeDelegateAccessMessage',
+      args: [delegate],
+    );
+  }
+
+  String delegateHasBeenRemoved(String delegate) {
+    return Intl.message(
+      '$delegate has been removed',
+      name: 'delegateHasBeenRemoved',
+      args: [delegate],
+    );
+  }
+
+  String couldNotRemoveDelegate(String delegate) {
+    return Intl.message(
+      "Couldn't remove $delegate",
+      name: 'couldNotRemoveDelegate',
+      args: [delegate],
     );
   }
 }

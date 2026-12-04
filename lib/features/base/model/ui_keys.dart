@@ -40,6 +40,16 @@ class UiKeys {
   static const String delegationSettingMenuItem = 'setting_delegation';
   static const String delegatedToMeList = 'delegated_to_me_list';
   static const String delegatedToMeEmptyCard = 'delegated_to_me_empty_card';
+  static const String myDelegatesList = 'my_delegates_list';
+  static const String myDelegatesEmptyCard = 'my_delegates_empty_card';
+  static const String myDelegatesAddButton = 'my_delegates_add_button';
+  static const String addDelegatesDialog = 'add_delegates_dialog';
+  static const String addDelegatesAddressField = 'add_delegates_address_field';
+  static const String addDelegatesSubmitButton = 'add_delegates_submit_button';
+  static const String addDelegatesCancelButton = 'add_delegates_cancel_button';
+  static const String removeDelegateDialog = 'remove_delegate_dialog';
+  static const String removeDelegateSubmitButton = 'remove_delegate_submit_button';
+  static const String removeDelegateCancelButton = 'remove_delegate_cancel_button';
   static const String editEmailRuleButton = 'editEmailRuleButton';
   static const String moreEmailRuleButton = 'moreEmailRuleButton';
   static const String addActionButton = 'addActionButton';
@@ -49,7 +59,6 @@ class UiKeys {
   static const String workplaceSettingsButton = 'workplace_settings_button';
   static const String viewingOwnerBanner = 'viewingOwnerBanner';
   static const String viewingOwnerBannerDismiss = 'viewingOwnerBannerDismiss';
-  static const String accountSwitcherMenu = 'accountSwitcherMenu';
   static const String recoverDeletedMessagesButton = 'recover_deleted_messages_button';
   static const String compactAccountSwitcher = 'compactAccountSwitcher';
   static const String accountSwitchLoadingDialog = 'accountSwitchLoadingDialog';

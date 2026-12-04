@@ -55,3 +55,38 @@ class EmailStateNoChangeException extends AppBaseException {
   @override
   String get exceptionName => 'EmailStateNoChangeException';
 }
+
+class NotFoundFirebaseRegistrationCreatedException extends AppBaseException {
+  const NotFoundFirebaseRegistrationCreatedException([super.message]);
+
+  @override
+  String get exceptionName => 'NotFoundFirebaseRegistrationCreatedException';
+}
+
+class NotFoundFirebaseRegistrationUpdatedException extends AppBaseException {
+  const NotFoundFirebaseRegistrationUpdatedException([super.message]);
+
+  @override
+  String get exceptionName => 'NotFoundFirebaseRegistrationUpdatedException';
+}
+
+class NotFoundFirebaseRegistrationDestroyedException extends AppBaseException {
+  const NotFoundFirebaseRegistrationDestroyedException([super.message]);
+
+  @override
+  String get exceptionName => 'NotFoundFirebaseRegistrationDestroyedException';
+}
+
+class NotFoundKeychainSharingSessionException extends AppBaseException {
+  const NotFoundKeychainSharingSessionException([super.message]);
+
+  @override
+  String get exceptionName => 'NotFoundKeychainSharingSessionException';
+}
+
+class NotFoundMailboxesBlockNotificationException extends AppBaseException {
+  const NotFoundMailboxesBlockNotificationException([super.message]);
+
+  @override
+  String get exceptionName => 'NotFoundMailboxesBlockNotificationException';
+}

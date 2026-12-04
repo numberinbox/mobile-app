@@ -7,7 +7,6 @@ import 'package:model/email/prefix_email_address.dart';
 import 'package:patrol/patrol.dart';
 import 'package:tmail_ui_user/features/composer/presentation/composer_view.dart';
 import 'package:tmail_ui_user/features/composer/presentation/widgets/recipient_composer_widget.dart';
-import 'package:tmail_ui_user/features/composer/presentation/widgets/recipient_suggestion_item_widget.dart';
 import 'package:tmail_ui_user/features/composer/presentation/widgets/recipient_tag_item_widget.dart';
 
 import '../extensions/patrol_finder_extension.dart';
@@ -45,20 +44,11 @@ void main() {
     // A full international number resolves without asking for a country; a
     // local-format number would open the country picker instead. The chip must
     // carry the canonical address, not the raw digits.
-    //
-    // Typing starts a contact lookup. The tag editor package asserts in debug
-    // builds if its field is removed while that lookup is still running, which
-    // is what the move to the subject field does on a slow emulator. A suggestion
-    // row only appears once the lookup has finished, so wait for it before
-    // committing; the lookup then cannot outlive the field.
     await $(RecipientComposerWidget)
         .which<RecipientComposerWidget>(
           (field) => field.prefix == PrefixEmailAddress.to,
         )
         .enterTextWithoutTapAction(testNumber);
-    await $(
-      RecipientSuggestionItemWidget,
-    ).waitUntilVisible(timeout: const Duration(seconds: 60));
     await $.tester.testTextInput.receiveAction(TextInputAction.done);
     await $.pumpAndTrySettle();
     const resolved = '$testNumber@numberinbox.com';

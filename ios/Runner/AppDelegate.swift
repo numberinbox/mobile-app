@@ -9,18 +9,21 @@ import flutter_local_notifications
     var notificationInteractionChannel: FlutterMethodChannel?
     var fcmMethodChannel: FlutterMethodChannel?
     private var pendingNumberInboxInteraction: [String: Any]?
-    var currentEmailId: String?
+    var currentNotificationTap: [String: String]?
+    // Dart reads a cold-start tap through currentNotificationTap, so its didReceive is not forwarded again.
+    private var launchTap: [String: String]?
     
     override func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
+        excludeDocumentsFromBackup()
+
         if let payload = launchOptions?[.remoteNotification] as? [AnyHashable : Any],
            payload["niAccountId"] == nil,
            payload["niVersion"] == nil,
-           let emailId = payload[JmapConstants.EMAIL_ID] as? String,
-           !emailId.isEmpty {
-            currentEmailId = emailId
+           let tap = AppDelegate.notificationTap(of: payload) {
+            rememberLaunchTap(tap)
         }
         
         if #available(iOS 10.0, *) {
@@ -179,15 +182,26 @@ import flutter_local_notifications
             return
         }
         
-        if let emailId = userInfo[JmapConstants.EMAIL_ID] as? String, !emailId.isEmpty {
+        if let tap = AppDelegate.notificationTap(of: userInfo), !consumeLaunchTap(tap) {
             self.notificationInteractionChannel?.invokeMethod(
                 CoreUtils.CURRENT_EMAIL_ID_IN_NOTIFICATION_CLICK_WHEN_APP_FOREGROUND_OR_BACKGROUND,
-                arguments: emailId)
+                arguments: tap)
         }
         
         completionHandler()
     }
     
+    func rememberLaunchTap(_ tap: [String: String]) {
+        currentNotificationTap = tap
+        launchTap = tap
+    }
+
+    private func consumeLaunchTap(_ tap: [String: String]) -> Bool {
+        guard tap == launchTap else { return false }
+        launchTap = nil
+        return true
+    }
+
     private func validateDisplayPushNotification(userInfo: [AnyHashable : Any]) -> Bool {
         if let emailId = userInfo[JmapConstants.EMAIL_ID] as? String, !emailId.isEmpty, UIApplication.shared.applicationState != .active {
             return true
@@ -197,6 +211,33 @@ import flutter_local_notifications
 }
 
 extension AppDelegate {
+    /// The email id of a tapped notification, with the account id when it belongs to a delegated mailbox.
+    static func notificationTap(of userInfo: [AnyHashable: Any]) -> [String: String]? {
+        guard let emailId = userInfo[JmapConstants.EMAIL_ID] as? String, !emailId.isEmpty else { return nil }
+        guard let accountId = userInfo[JmapConstants.ACCOUNT_ID] as? String, !accountId.isEmpty else {
+            return [JmapConstants.EMAIL_ID: emailId]
+        }
+        return [JmapConstants.EMAIL_ID: emailId, JmapConstants.ACCOUNT_ID: accountId]
+    }
+
+    /// The NSE posts these itself, so the local notifications plugin does not list them.
+    /// Pending ones too: the NSE schedules all but the last email with a short delay.
+    static func removeNotifications(ofAccount accountId: String) {
+        let center = UNUserNotificationCenter.current()
+        center.getPendingNotificationRequests { requests in
+            let ids = requests
+                .filter { CoreUtils.notificationShowsAccount($0.content.userInfo, accountId: accountId) }
+                .map { $0.identifier }
+            if !ids.isEmpty { center.removePendingNotificationRequests(withIdentifiers: ids) }
+        }
+        center.getDeliveredNotifications { notifications in
+            let ids = notifications
+                .filter { CoreUtils.notificationShowsAccount($0.request.content.userInfo, accountId: accountId) }
+                .map { $0.request.identifier }
+            if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+        }
+    }
+
     private func updateAppBadger(newBadgeCount: Int) {
         TwakeLogger.shared.log(message: "AppDelegate::updateAppBadger::newBadgeCount: \(newBadgeCount)")
         if #available(iOS 16.0, *) {
@@ -219,8 +260,12 @@ extension AppDelegate {
                 result(self.pendingNumberInboxInteraction)
                 self.pendingNumberInboxInteraction = nil
             case CoreUtils.CURRENT_EMAIL_ID_IN_NOTIFICATION_CLICK_WHEN_APP_TERMINATED:
-                result(self.currentEmailId)
-                self.currentEmailId = nil
+                result(self.currentNotificationTap)
+                self.currentNotificationTap = nil
+            case CoreUtils.REMOVE_DELIVERED_NOTIFICATIONS_OF_ACCOUNT:
+                let accountId = (call.arguments as? [String: Any])?[JmapConstants.ACCOUNT_ID] as? String ?? ""
+                AppDelegate.removeNotifications(ofAccount: accountId)
+                result(nil)
             default:
                 break
             }
@@ -234,6 +279,18 @@ extension AppDelegate {
         )
     }
     
+    // Hive boxes (key + encrypted data), logs and exports live here; keep them out of iCloud/iTunes backups.
+    private func excludeDocumentsFromBackup() {
+        guard var url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        do {
+            try url.setResourceValues(values)
+        } catch {
+            NSLog("[AppDelegate] excludeDocumentsFromBackup failed: \(error)")
+        }
+    }
+
     private func updateApplicationStateInUserDefaults(_ appIsActive: Bool) {
         let appGroupId = (Bundle.main.object(forInfoDictionaryKey: "AppGroupId") as? String) ?? "group.\(Bundle.main.bundleIdentifier!)"
         let userDefaults = UserDefaults(suiteName: appGroupId)

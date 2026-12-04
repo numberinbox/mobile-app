@@ -16,6 +16,9 @@ class LinagoraEcosystemHandlerRegistry {
   /// Bumped by every dispatch so a deferred clear can detect that a newer
   /// dispatch already superseded it.
   int _dispatchEpoch = 0;
+  /// The delegate that fed the registry last, so a disposed one cannot clear
+  /// what its replacement loaded.
+  Object? owner;
 
   LinagoraEcosystemHandlerRegistry(this.ref);
 

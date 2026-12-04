@@ -15,9 +15,10 @@ class LocalNotificationConfig {
   NotificationDetails generateNotificationDetails({
     StyleInformation? styleInformation,
     bool setAsGroup = false,
-    bool silent = false,
+    bool? silent,
     String? groupId,
     AndroidBitmap<Object>? largeIcon = const DrawableResourceAndroidBitmap('ic_large_notification'),
+    String? tag,
   }) {
     return NotificationDetails(
       android: AndroidNotificationDetails(
@@ -25,6 +26,7 @@ class LocalNotificationConfig {
         NOTIFICATION_CHANNEL,
         icon: 'notification_icon',
         groupKey: groupId,
+        tag: tag,
         // Email subject, sender and preview are attacker-controlled and
         // confidential: honour the "hide sensitive content" lock screen
         // setting instead of forcing full display.
@@ -33,7 +35,8 @@ class LocalNotificationConfig {
         priority: Priority.high,
         setAsGroupSummary: setAsGroup,
         styleInformation: styleInformation,
-        silent: silent,
+        // Only the group summary alerts, each email notification is posted silently under it.
+        silent: silent ?? !setAsGroup,
         groupAlertBehavior: setAsGroup
           ? GroupAlertBehavior.summary
           : GroupAlertBehavior.all,

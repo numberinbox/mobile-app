@@ -67,6 +67,9 @@ import 'package:tmail_ui_user/features/delegation/domain/model/owner_email_addre
 import 'package:tmail_ui_user/features/delegation/presentation/cleanup_ended_delegations.dart';
 import 'package:tmail_ui_user/features/delegation/presentation/bridge/active_account_reader.dart';
 import 'package:tmail_ui_user/features/delegation/presentation/bridge/active_account_source.dart';
+import 'package:tmail_ui_user/features/delegation/presentation/utils/show_notification_account.dart';
+import 'package:tmail_ui_user/features/delegation/presentation/utils/sign_in_email_link.dart';
+import 'package:tmail_ui_user/features/delegation/presentation/utils/until_no_account_switch_runs.dart';
 import 'package:tmail_ui_user/features/destination_picker/presentation/model/destination_picker_arguments.dart';
 import 'package:tmail_ui_user/features/download/presentation/controllers/download_controller.dart';
 import 'package:tmail_ui_user/features/email/domain/model/mark_read_action.dart';
@@ -509,6 +512,12 @@ class MailboxDashBoardController extends ReloadableController
   }
 
   void _handleComposerCache() async {
+    if (isAccountSwitchRunning(appProviderContainer)) {
+      final shownAccountId = activeAccountId;
+      await untilNoAccountSwitchRuns(appProviderContainer);
+      // A switch that ended on another account reopens that account's composers through watchShown.
+      if (activeAccountId != shownAccountId) return;
+    }
     // The shown account only. A delegated snapshot waits until that mailbox is shown.
     if (activeAccountId == null || sessionCurrent == null) return;
 
@@ -841,12 +850,17 @@ class MailboxDashBoardController extends ReloadableController
     });
     _currentEmailIdInNotificationIOSStreamSubscription = _iosNotificationManager
         ?.pendingCurrentEmailIdInNotification.stream
-        .listen((emailId) {
-          if (emailId != null) {
-            _iosNotificationManager?.clearPendingCurrentEmailId();
-            _handleNotificationMessageFromEmailId(emailId);
-          }
-        });
+        .listen((_) => _openPendingIOSNotificationTap());
+  }
+
+  /// A tap before the session loads stays pending until [handleReloaded].
+  void _openPendingIOSNotificationTap() {
+    if (sessionCurrent == null) return;
+    final tap = _iosNotificationManager?.takePendingTap();
+    final emailId = tap?.emailId;
+    if (emailId != null) {
+      _handleNotificationMessageFromEmailId(emailId, notificationAccountId: tap?.accountId);
+    }
   }
 
   void _registerStreamListener() {
@@ -865,9 +879,11 @@ class MailboxDashBoardController extends ReloadableController
   }
 
   StreamSubscription<NotificationResponse?>? _numberInboxIOSActionSubscription;
+  StreamSubscription<NotificationResponse>? _localNotificationSubscription;
 
   void _registerLocalNotificationStreamListener() {
-    _notificationManager.localNotificationStream.listen(_handleClickLocalNotificationOnForeground);
+    _localNotificationSubscription ??= _notificationManager.localNotificationStream
+        .listen(_handleClickLocalNotificationOnForeground);
   }
 
   void _registerDownloadUIActionListener() {
@@ -934,7 +950,11 @@ class MailboxDashBoardController extends ReloadableController
   Future<void> injectFCMBindings(Session? session, AccountId? accountId) async {
     try {
       await super.injectFCMBindings(session, accountId);
-      await LocalNotificationManager.instance.recreateStreamController();
+      if (_notificationManager.localNotificationsController.isClosed) {
+        await _localNotificationSubscription?.cancel();
+        _localNotificationSubscription = null;
+        await _notificationManager.recreateStreamController();
+      }
       _registerLocalNotificationStreamListener();
     } catch (e, st) {
       logError(
@@ -950,8 +970,11 @@ class MailboxDashBoardController extends ReloadableController
     required bool fromCache,
   }) {
     log('MailboxDashBoardController::_handleSession:');
+    final dashboardLink = _takeDashboardSignInEmailLink();
+    if (dashboardLink != null) _getRouteParameters(dashboardLink);
     _setUpComponentsFromSession(session);
     unawaited(_cleanupEndedDelegations(session, fromCache: fromCache));
+    _openSettingsOfSignInEmailLink();
 
     final pending = _notificationManager.takeNumberInboxResponse();
     if (pending != null) _handleClickLocalNotificationOnForeground(pending);
@@ -962,11 +985,18 @@ class MailboxDashBoardController extends ReloadableController
     }
     unawaited(checkAndRestoreComposerOnMobile());
 
-    if (PlatformInfo.isAndroid && !_notificationManager.isNotificationClickedOnTerminate) {
-      _handleClickNotificationOnAndroidInTerminated();
-    } else {
+    if (!_openPendingAndroidNotificationTap()) {
       dispatchRoute(DashboardRoutes.thread);
     }
+  }
+
+  /// Opens the tap that started the app once, whichever path loads the session.
+  bool _openPendingAndroidNotificationTap() {
+    if (!PlatformInfo.isAndroid || _notificationManager.isNotificationClickedOnTerminate) {
+      return false;
+    }
+    _handleClickNotificationOnAndroidInTerminated();
+    return true;
   }
 
   Future<void> _cleanupEndedDelegations(
@@ -1039,6 +1069,7 @@ class MailboxDashBoardController extends ReloadableController
 
   void _handleMailtoURL(MailtoArguments arguments) {
     log('MailboxDashBoardController::_handleMailtoURL:');
+    discardSignInEmailLink();
     routerParameters.value = arguments.toMapRouter();
     _handleSessionFromArguments(
       arguments.session,
@@ -2047,18 +2078,33 @@ class MailboxDashBoardController extends ReloadableController
     log('MailboxDashBoardController::handleReloaded():');
     SmartDialog.dismiss();
 
-    _getRouteParameters();
+    _getRouteParameters(_takeDashboardSignInEmailLink());
     _setUpComponentsFromSession(session);
     unawaited(_cleanupEndedDelegations(session, fromCache: sessionLoadedFromCache));
+    _openSettingsOfSignInEmailLink();
     // Same shown accountId does not notify watchShown — refresh identities and web composer cache.
     _getAllIdentities();
     if (PlatformInfo.isWeb) {
       _handleComposerCache();
     }
+    _openPendingIOSNotificationTap();
+    _openPendingAndroidNotificationTap();
   }
 
-  void _getRouteParameters() {
-    final parameters = Get.parameters;
+  SignInEmailLink? _takeDashboardSignInEmailLink() =>
+      takeSignInEmailLink(accepts: (link) => !link.opensSettings);
+
+  void _openSettingsOfSignInEmailLink() {
+    // A restored delegated account cannot open Settings, so the link waits for a load that shows mine.
+    final link = takeSignInEmailLink(
+      accepts: (link) => link.opensSettings && shownAccountCapabilities.canOpenSettings,
+    );
+    // Without a session Settings loads like a page load, so it reads the link's `type=delegation`.
+    if (link != null) unawaited(_openSettings(link.uri.toString()));
+  }
+
+  void _getRouteParameters(SignInEmailLink? signInEmailLink) {
+    final parameters = signInEmailLink?.dashboardParameters ?? Get.parameters;
     log('MailboxDashBoardController::_getRouteParameters(): parameters: $parameters');
     routerParameters.value = parameters;
   }
@@ -2168,17 +2214,16 @@ class MailboxDashBoardController extends ReloadableController
     emailUIAction.value = EmailUIAction.idle;
   }
 
-  void goToSettings() async {
+  void goToSettings() => _openSettings(
+        AppRoutes.settings,
+        arguments: ManageAccountArguments(sessionCurrent, previousUri: RouteUtils.baseUri),
+      );
+
+  Future<void> _openSettings(String route, {ManageAccountArguments? arguments}) async {
     if (!shownAccountCapabilities.canOpenSettings) return;
     closeMailboxMenuDrawer();
     BackButtonInterceptor.removeByName(AppRoutes.dashboard);
-    final result = await push(
-      AppRoutes.settings,
-      arguments: ManageAccountArguments(
-        sessionCurrent,
-        previousUri: RouteUtils.baseUri,
-      ),
-    );
+    final result = await push(route, arguments: arguments);
 
     BackButtonInterceptor.add(onBackButtonInterceptor, name: AppRoutes.dashboard);
 
@@ -2597,7 +2642,11 @@ class MailboxDashBoardController extends ReloadableController
       log('MailboxDashBoardController: legacy notification tap decoded');
 
       if (notificationPayload.emailId != null) {
-        _handleNotificationMessageFromEmailId(notificationPayload.emailId!, onForeground: onForeground);
+        _handleNotificationMessageFromEmailId(
+          notificationPayload.emailId!,
+          notificationAccountId: notificationPayload.accountId,
+          onForeground: onForeground,
+        );
       } else if (notificationPayload.newState != null) {
         _handleNotificationMessageFromNewState(notificationPayload.newState!, onForeground: onForeground);
       } else {
@@ -2614,8 +2663,23 @@ class MailboxDashBoardController extends ReloadableController
     }
   }
 
-  void _handleNotificationMessageFromEmailId(EmailId emailId, {bool onForeground = true}) {
-    final currentAccountId = accountId.value;
+  Future<void> _handleNotificationMessageFromEmailId(
+    EmailId emailId, {
+    AccountId? notificationAccountId,
+    bool onForeground = true,
+  }) async {
+    final context = currentContext;
+    final accountShown = context == null
+        ? notificationAccountId == null
+        : await showNotificationAccount(context: context, notificationAccountId: notificationAccountId);
+    if (!accountShown) {
+      // A cold start still needs a view, a tap in the running app leaves the current one.
+      if (!onForeground) dispatchRoute(DashboardRoutes.thread);
+      return;
+    }
+    // The session load restored mine before this cold-start switch ran.
+    if (!onForeground) unawaited(checkAndRestoreComposerOnMobile(onlyDelegated: true));
+    final currentAccountId = activeAccountId;
     final session = sessionCurrent;
     if (currentAccountId != null && session != null) {
       if (onForeground) {
@@ -2640,7 +2704,7 @@ class MailboxDashBoardController extends ReloadableController
 
   void _getPresentationEmailFromEmailIdAction(EmailId emailId, AccountId accountId, Session session) {
     log('MailboxDashBoardController:_getPresentationEmailFromEmailIdAction:emailId: $emailId');
-    consumeState(_getEmailByIdInteractor.execute(
+    consumeShownAccountState(_getEmailByIdInteractor.execute(
       session,
       accountId,
       emailId,
@@ -3665,6 +3729,8 @@ class MailboxDashBoardController extends ReloadableController
     progressStateController.close();
     _refreshActionEventController.close();
     _emptyFolderStreamController.close();
+    unawaited(_localNotificationSubscription?.cancel());
+    _localNotificationSubscription = null;
     _notificationManager.closeStream();
     _fcmService.closeStream();
     ApplicationManager().releaseUserAgent();
