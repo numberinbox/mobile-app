@@ -23,7 +23,7 @@ class NetworkConnectionController extends GetxController {
 
   final InternetConnectionChecker _internetConnectionChecker;
 
-  StreamSubscription<ConnectivityResult>? _subscription;
+  StreamSubscription<List<ConnectivityResult>>? _subscription;
   StreamSubscription<InternetConnectionStatus>? _internetSubscription;
 
   NetworkConnectionController(
@@ -65,8 +65,8 @@ class NetworkConnectionController extends GetxController {
     ]);
     log('NetworkConnectionController::_getCurrentNetworkConnectionState():listConnectionResult: $listConnectionResult');
 
-    if (listConnectionResult[0] is ConnectivityResult) {
-      _setNetworkConnectivityState(listConnectionResult[0] as ConnectivityResult);
+    if (listConnectionResult[0] is List<ConnectivityResult>) {
+      _setNetworkConnectivityState((listConnectionResult[0] as List<ConnectivityResult>).firstOrNull ?? ConnectivityResult.none);
     }
 
     if (listConnectionResult[1] is InternetConnectionStatus) {
@@ -81,7 +81,7 @@ class NetworkConnectionController extends GetxController {
     _subscription = _connectivity.onConnectivityChanged.listen(
       (result) {
         log('NetworkConnectionController::_listenNetworkConnectionChanged()::onConnectivityChanged: $result');
-        _setNetworkConnectivityState(result);
+        _setNetworkConnectivityState(result.firstOrNull ?? ConnectivityResult.none);
       },
       onError: (error, stackTrace) {
         logWarning('NetworkConnectionController::_listenNetworkConnectionChanged()::onConnectivityChanged:error: $error | stackTrace: $stackTrace');

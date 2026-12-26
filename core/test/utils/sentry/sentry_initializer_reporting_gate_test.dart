@@ -127,6 +127,12 @@ void main() {
       body: 'diagnostic',
       attributes: const {},
     );
+    final metric = SentryCounterMetric(
+      timestamp: DateTime.utc(2026),
+      name: 'mail.sent',
+      value: 1,
+      traceId: SentryId.newId(),
+    );
 
     test('drops breadcrumbs, logs and metrics while reporting is off', () {
       sentryManager.setSentryReportingConsent(false);
@@ -136,7 +142,7 @@ void main() {
         isNull,
       );
       expect(SentryInitializer.beforeSendLogHandler(log), isNull);
-      expect(SentryInitializer.beforeMetricHandler('metric'), isFalse);
+      expect(SentryInitializer.beforeMetricHandler(metric), isNull);
     });
 
     test('keeps breadcrumbs, logs and metrics while reporting is allowed', () {
@@ -145,7 +151,7 @@ void main() {
         same(breadcrumb),
       );
       expect(SentryInitializer.beforeSendLogHandler(log), same(log));
-      expect(SentryInitializer.beforeMetricHandler('metric'), isTrue);
+      expect(SentryInitializer.beforeMetricHandler(metric), same(metric));
     });
 
     test('drops transactions while reporting is off', () {

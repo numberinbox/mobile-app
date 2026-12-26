@@ -21,6 +21,7 @@ import 'package:tmail_ui_user/features/login/data/network/authentication_client/
 import 'package:tmail_ui_user/features/login/data/network/authentication_client/web_refresh_token_error_classifier.dart';
 import 'package:tmail_ui_user/features/login/domain/exceptions/oauth_authorization_error.dart';
 import 'package:tmail_ui_user/features/login/domain/extensions/oidc_configuration_extensions.dart';
+import 'package:tmail_ui_user/features/numberinbox/mail_login.dart';
 import 'package:tmail_ui_user/features/upload/data/network/upload_request_extra.dart';
 import 'package:tmail_ui_user/features/upload/domain/exceptions/upload_exception.dart';
 import 'package:tmail_ui_user/main/exceptions/remote/authentication_exception.dart';
@@ -77,12 +78,15 @@ class AuthorizationInterceptors extends QueuedInterceptorsWrapper {
   void setBasicAuthorization(UserName userName, Password password) {
     _authorization = base64Encode(utf8.encode('${userName.value}:${password.value}'));
     _authenticationType = AuthenticationType.basic;
+    mailLogin.value = basicAuthorizationHeader;
   }
 
   void setTokenAndAuthorityOidc({TokenOIDC? newToken, OIDCConfiguration? newConfig}) {
     _token = newToken;
     _configOIDC = newConfig;
     _authenticationType = AuthenticationType.oidc;
+    // Only a phone-number mailbox login is shared with the host app.
+    mailLogin.value = null;
     log('AuthorizationInterceptors::setTokenAndAuthorityOidc: EXPIRED_TIME = ${newToken?.expiredTime}');
   }
 
@@ -804,6 +808,7 @@ class AuthorizationInterceptors extends QueuedInterceptorsWrapper {
     _token = null;
     _configOIDC = null;
     _authenticationType = AuthenticationType.none;
+    mailLogin.value = null;
     // A refresh still running belongs to the session we just dropped.
     _sessionGeneration++;
     _refreshInFlight = null;

@@ -52,3 +52,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Codex chat, December 1, 2026, requesting removal of the distracting popup and an updated Android build.
 - Why: An unfinished number should not display a redundant country-selection prompt before the user commits it.
 - Scope: The NumberInbox synthetic phone-suggestion fallback only; parser, stale-edit guards, and contact suggestions are unchanged.
+
+## 2026-12-26, [Infra] Run mail inside the NumberInbox superapp with one sign-in
+
+- Decision: The mail fork shares its sign-in with a host app, which uses it to fetch a chat pass; phone number rules and the country picker move to the shared `numberinbox_phone` package, and library versions are aligned with the chat fork.
+- Decided by: Manish Thakur, Claude Code session, December 26, 2026, approving the superapp plan and its test-first implementation.
+- Why: One phone number and one code should open both mail and chat, with the same number rules in both.
+- Scope: Sign-in sharing, shared phone code and dependency versions; mail screens and behaviour are otherwise unchanged.

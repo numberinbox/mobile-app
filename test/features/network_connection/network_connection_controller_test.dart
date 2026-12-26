@@ -3,21 +3,30 @@ import 'dart:async';
 // ignore: depend_on_referenced_packages
 import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:core/presentation/resources/image_paths.dart';
+import 'package:core/presentation/utils/app_toast.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
 import 'package:internet_connection_checker/internet_connection_checker.dart';
 import 'package:tmail_ui_user/features/network_connection/presentation/network_connection_controller.dart';
+import 'package:tmail_ui_user/features/network_connection/presentation/web_network_connection_controller.dart'
+    as web;
 
 class _FakeConnectivityPlatform extends ConnectivityPlatform {
-  final StreamController<ConnectivityResult> _controller =
-      StreamController<ConnectivityResult>.broadcast();
+  final StreamController<List<ConnectivityResult>> _controller =
+      StreamController<List<ConnectivityResult>>.broadcast();
 
   @override
-  Future<ConnectivityResult> checkConnectivity() async => ConnectivityResult.wifi;
+  Future<List<ConnectivityResult>> checkConnectivity() async => initial;
+
+  List<ConnectivityResult> initial = [ConnectivityResult.wifi];
 
   @override
-  Stream<ConnectivityResult> get onConnectivityChanged => _controller.stream;
+  Stream<List<ConnectivityResult>> get onConnectivityChanged => _controller.stream;
 
-  void emit(ConnectivityResult result) => _controller.add(result);
+  void emit(ConnectivityResult result) => _controller.add([result]);
+
+  void emitAll(List<ConnectivityResult> results) => _controller.add(results);
 }
 
 class _FakeInternetConnectionChecker implements InternetConnectionChecker {
@@ -139,5 +148,72 @@ void main() {
         );
       },
     );
+  });
+
+  group('connectivity reports', () {
+    late _FakeConnectivityPlatform platform;
+    late ConnectivityPlatform original;
+
+    setUp(() {
+      original = ConnectivityPlatform.instance;
+      platform = _FakeConnectivityPlatform();
+      ConnectivityPlatform.instance = platform;
+    });
+    tearDown(() => ConnectivityPlatform.instance = original);
+
+    final reports = <(String, List<ConnectivityResult>, bool)>[
+      ('nothing', [], false),
+      ('none', [ConnectivityResult.none], false),
+      ('one connection', [ConnectivityResult.mobile], true),
+      (
+        'several connections',
+        [ConnectivityResult.wifi, ConnectivityResult.vpn],
+        true,
+      ),
+    ];
+
+    setUp(() {
+      Get.testMode = true;
+      Get.put(ImagePaths());
+      Get.put(AppToast());
+    });
+    tearDown(Get.reset);
+
+    for (final (name, results, online) in reports) {
+      // A phone decides "online" from its own probe: the report only has to
+      // be taken without an error, here and in the startup check.
+      test('$name is taken on a phone', () async {
+        final checker = _FakeInternetConnectionChecker(
+          initialStatus: InternetConnectionStatus.connected,
+        );
+        final controller = NetworkConnectionController(
+          Connectivity(),
+          internetConnectionChecker: checker,
+        )..onInit();
+        addTearDown(controller.onClose);
+        platform.initial = results;
+
+        controller.onReady();
+        platform.emitAll(results);
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+
+        expect(controller.isNetworkConnectionAvailable(), isTrue);
+      });
+
+      test('$name in a browser', () async {
+        final controller = web.NetworkConnectionController(Connectivity())
+          ..onInit();
+        addTearDown(controller.onClose);
+        platform.initial = results;
+
+        platform.emitAll(results);
+        await pumpEventQueue();
+        expect(controller.isNetworkConnectionAvailable(), online);
+
+        controller.onReady();
+        await pumpEventQueue();
+        expect(controller.isNetworkConnectionAvailable(), online);
+      });
+    }
   });
 }

@@ -95,7 +95,7 @@ class SentryInitializer {
     options.beforeSendTransaction = beforeSendTransactionHandler;
     options.beforeBreadcrumb = beforeBreadcrumbHandler;
     options.beforeSendLog = beforeSendLogHandler;
-    options.beforeMetricCallback = beforeMetricHandler;
+    options.beforeSendMetric = beforeMetricHandler;
   }
 
   /// Handler executed before sending an event to Sentry.
@@ -139,11 +139,8 @@ class SentryInitializer {
   }
 
   @visibleForTesting
-  static bool beforeMetricHandler(
-    String key, {
-    Map<String, String>? tags,
-  }) {
-    return SentryManager.instance.isSentryReportingReady;
+  static SentryMetric? beforeMetricHandler(SentryMetric metric) {
+    return SentryManager.instance.isSentryReportingReady ? metric : null;
   }
 
   static List<SentryException>? _deminifyExceptions(
