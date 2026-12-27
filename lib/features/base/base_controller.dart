@@ -519,14 +519,15 @@ abstract class BaseController extends GetxController
       showLogoutConfirmDialog(
         context: context,
         userAddress: ownEmailAddress,
-        onConfirmAction: () => _handleLogoutAction(session, accountId),
+        onConfirmAction: () => logoutConfirmed(session, accountId),
       );
     } else {
-      _handleLogoutAction(session, accountId);
+      logoutConfirmed(session, accountId);
     }
   }
 
-  Future<void> _handleLogoutAction(Session? session, AccountId? accountId) async {
+  /// Signs out without asking: the user has already confirmed.
+  Future<void> logoutConfirmed(Session? session, AccountId? accountId) async {
     if (session == null || accountId == null) {
       await clearDataAndGoToLoginPage();
       return;
