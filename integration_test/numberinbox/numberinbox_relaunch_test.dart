@@ -12,10 +12,11 @@ void main() {
     // appears directly; a boot that instead lands back on the welcome fields
     // is exactly the regression this stage exists to catch.
     await startNumberInbox();
+    // Same allowance as after login: mailbox loading is slow on a cold backend.
     await $(find.byWidgetPredicate(
       (w) => w is ScrollingFloatingButtonAnimated,
       description: 'scrolling compose button',
-    )).waitUntilVisible(timeout: const Duration(seconds: 30));
+    )).waitUntilVisible(timeout: const Duration(seconds: 90));
 
     // The welcome screen must not reappear on top of the resumed session. Its
     // fields are the unmistakable signal that the stored session was lost.
