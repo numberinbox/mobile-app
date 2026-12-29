@@ -50,13 +50,24 @@ step_started=$SECONDS
 dart run build_runner build --workspace > /dev/null
 echo "[workspace] build_runner done in $(( SECONDS - step_started ))s."
 
+# intl_generator does not compile against the analyzer the superapp needs, so
+# it runs from tool/l10n with the analyzer it supports.
+l10n_tool="$PWD/tool/l10n"
+(cd "$l10n_tool" && retry dart pub get > /dev/null)
+intl_generator=$(ls -d "${PUB_CACHE:-$HOME/.pub-cache}"/git/intl_generator-c6d4474*)
+intl() {
+   local tool=$1
+   shift
+   dart --packages="$l10n_tool/.dart_tool/package_config.json" "$intl_generator/bin/$tool.dart" "$@"
+}
+
 # Root module: intl localization generation
 root_l10n() {
    local step_started=$SECONDS
-   dart run intl_generator:extract_to_arb --output-dir=./lib/l10n lib/main/localizations/app_localizations.dart
+   intl extract_to_arb --output-dir=./lib/l10n lib/main/localizations/app_localizations.dart
    echo "[root/l10n] extract done in $(( SECONDS - step_started ))s."
    step_started=$SECONDS
-   dart run intl_generator:generate_from_arb --output-dir=lib/l10n --no-use-deferred-loading lib/main/localizations/app_localizations.dart lib/l10n/intl*.arb
+   intl generate_from_arb --output-dir=lib/l10n --no-use-deferred-loading lib/main/localizations/app_localizations.dart lib/l10n/intl*.arb
    echo "[root/l10n] generate done in $(( SECONDS - step_started ))s."
 }
 
@@ -65,10 +76,10 @@ scribe_l10n() (
    echo "[scribe/l10n] Starting..."
    cd scribe
    step_started=$SECONDS
-   dart run intl_generator:extract_to_arb --output-dir=./lib/scribe/ai/l10n lib/scribe/ai/localizations/scribe_localizations.dart
+   intl extract_to_arb --output-dir=./lib/scribe/ai/l10n lib/scribe/ai/localizations/scribe_localizations.dart
    echo "[scribe/l10n] extract done in $(( SECONDS - step_started ))s."
    step_started=$SECONDS
-   dart run intl_generator:generate_from_arb --output-dir=lib/scribe/ai/l10n --no-use-deferred-loading lib/scribe/ai/localizations/scribe_localizations.dart lib/scribe/ai/l10n/intl*.arb
+   intl generate_from_arb --output-dir=lib/scribe/ai/l10n --no-use-deferred-loading lib/scribe/ai/localizations/scribe_localizations.dart lib/scribe/ai/l10n/intl*.arb
    echo "[scribe/l10n] generate done in $(( SECONDS - step_started ))s."
 )
 

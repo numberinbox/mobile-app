@@ -29,7 +29,7 @@ import 'package:tmail_ui_user/features/manage_account/domain/usecases/log_out_oi
 import 'package:tmail_ui_user/main/bindings/network/binding_tag.dart';
 import 'package:tmail_ui_user/main/utils/toast_manager.dart';
 import 'package:tmail_ui_user/main/utils/twake_app_manager.dart';
-import 'package:uuid/uuid.dart';
+import 'package:uuid/uuid.dart' show Uuid;
 
 import '../../base/base_controller_test.mocks.dart';
 

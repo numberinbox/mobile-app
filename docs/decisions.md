@@ -94,3 +94,31 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Codex chat, December 3, 2026, requesting synchronization and local testing before committing.
 - Why: The typing-time suggestion was removed in NumberInbox. The smoke test should exercise the same country selection and recipient confirmation as a user.
 - Scope: This upstream sync and the NumberInbox phone-recipient smoke test.
+
+## 2026-12-26, [Infra] Run mail inside the NumberInbox superapp with one sign-in
+
+- Decision: The mail fork shares its sign-in with a host app, which uses it to fetch a chat pass; phone number rules and the country picker move to the shared `numberinbox_phone` package, and library versions are aligned with the chat fork.
+- Decided by: Manish Thakur, Claude Code session, December 26, 2026, approving the superapp plan and its test-first implementation.
+- Why: One phone number and one code should open both mail and chat, with the same number rules in both.
+- Scope: Sign-in sharing, shared phone code and dependency versions; mail screens and behaviour are otherwise unchanged.
+
+## 2026-12-29, [UI] Give Mail About its own badge
+
+- Decision: Show a white rounded envelope on the shared green-to-blue Mail action gradient and title the page “About NumberInbox Mail.”
+- Decided by: Manish Thakur, Codex chat, December 29, 2026, approving the test-first Mail About plan.
+- Why: The envelope distinguishes Mail from the NumberInbox N/@ launcher and ties Mail About to the Compose and Send palette.
+- Scope: The About screen in the superapp’s embedded Mail fork.
+
+## 2026-12-29, [Infra] Merge main into the superapp's mail code before its test release
+
+- Decision: `superapp/one-sign-in` is merged into `main`, bringing Twake Mail 0.43.0 into the superapp, before the first superapp test build is released.
+- Decided by: Manish Thakur, Claude Code session, December 29, 2026, choosing to merge first rather than release from the branch.
+- Why: the store release builds only merged and tested code, and a test build without 0.43.0 would lag main.
+- Scope: the merge and its conflict resolutions; behaviour on each side is kept.
+
+## 2026-12-29, [Infra] Build the merged mail code with the superapp's libraries
+
+- Decision: translations are generated from `tool/l10n` with the analyzer `intl_generator` supports, and the `jmap_dart_client` pin moves to `eb4f5fc`.
+- Decided by: Claude Code, December 29, 2026, fixing what the merge requested by Manish Thakur broke.
+- Why: the superapp's analyzer breaks `intl_generator`, and Twake Mail 0.43.0 needs the newer client to cap mail changes.
+- Scope: `scripts/prebuild.sh`, `tool/l10n`, `pubspec_overrides.yaml`.
