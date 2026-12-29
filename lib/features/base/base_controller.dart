@@ -525,10 +525,10 @@ abstract class BaseController extends GetxController
       showLogoutConfirmDialog(
         context: context,
         userAddress: ownEmailAddress,
-        onConfirmAction: () => _handleLogoutAction(session, accountId),
+        onConfirmAction: () => logoutConfirmed(session, accountId),
       );
     } else {
-      _handleLogoutAction(session, accountId);
+      logoutConfirmed(session, accountId);
     }
   }
 
@@ -539,7 +539,8 @@ abstract class BaseController extends GetxController
     }
   }
 
-  Future<void> _handleLogoutAction(Session? session, AccountId? accountId) async {
+  /// Signs out without asking: the user has already confirmed.
+  Future<void> logoutConfirmed(Session? session, AccountId? accountId) async {
     _revokeOtherTabsOnWebBasicAuth();
     // A forced logout keeps the page for the same user, a sign out must not hand it to the next one on this tab.
     discardSignInEmailLink();

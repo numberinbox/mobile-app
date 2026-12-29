@@ -1,6 +1,9 @@
 import 'package:jmap_dart_client/jmap/mail/email/email_address.dart';
 import 'package:model/contact/device_contact.dart';
+import 'package:numberinbox_phone/numberinbox_phone.dart' show isPhoneShaped;
 import 'package:tmail_ui_user/features/numberinbox/phone_number_parser.dart';
+
+export 'package:numberinbox_phone/numberinbox_phone.dart' show isPhoneShaped;
 
 /// Canonical recipient identity shared by device contacts, autocomplete,
 /// picker selection, and composer merging.
@@ -19,16 +22,6 @@ const numberinboxDomain = 'numberinbox.com';
 /// Key prefix for unresolved phone numbers. Keeps them distinct from both
 /// ordinary emails and resolved `+E164@numberinbox.com` addresses.
 const _unresolvedPhonePrefix = 'phone:';
-
-/// True when [raw] is phone-shaped: trimmed, nonempty, containing only
-/// digits with an optional single leading `+` plus phone formatting
-/// (spaces, dashes, parentheses, dots), with at least one digit.
-bool isPhoneShaped(String raw) {
-  final trimmed = raw.trim();
-  if (trimmed.isEmpty) return false;
-  if (!RegExp(r'^\+?[\d\s\-.()]+$').hasMatch(trimmed)) return false;
-  return RegExp(r'\d').hasMatch(trimmed);
-}
 
 /// Formatting-normalized digits for an unresolved phone number: surrounding
 /// whitespace and in-number formatting removed, a single leading `+` kept

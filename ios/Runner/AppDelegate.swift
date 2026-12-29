@@ -8,6 +8,9 @@ import flutter_local_notifications
 
     var notificationInteractionChannel: FlutterMethodChannel?
     var fcmMethodChannel: FlutterMethodChannel?
+    // Chat in the NumberInbox app listens here for its own notifications.
+    private var chatNotificationChannel: FlutterMethodChannel?
+    private var pendingChatNotification: [AnyHashable: Any]?
     private var pendingNumberInboxInteraction: [String: Any]?
     var currentNotificationTap: [String: String]?
     // Dart reads a cold-start tap through currentNotificationTap, so its didReceive is not forwarded again.
@@ -46,9 +49,13 @@ import flutter_local_notifications
 
     func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
         GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+        // A Firebase plugin takes notifications over while registering, and in the
+        // NumberInbox app hands taps to one that drops them. Take them back.
+        UNUserNotificationCenter.current().delegate = self
         
         createNotificationInteractionChannel(engineBridge.applicationRegistrar.messenger())
         createFcmMethodChannel(engineBridge.applicationRegistrar.messenger())
+        createChatNotificationChannel(engineBridge.applicationRegistrar.messenger())
     }
     
     override func applicationWillTerminate(_ application: UIApplication) {
@@ -135,7 +142,14 @@ import flutter_local_notifications
             TwakeLogger.shared.log(message: "AppDelegate::userNotificationCenter::willPresent:newBadgeCount: \(newBadgeCount)")
             updateAppBadger(newBadgeCount: newBadgeCount)
         }
-        if UIApplication.shared.applicationState == .active {
+        if notification.request.content.userInfo["NotificationId"] != nil {
+            // Made by the app itself: the library that made it decides.
+            super.userNotificationCenter(center, willPresent: notification, withCompletionHandler: completionHandler)
+        } else if notification.request.content.userInfo["room_id"] != nil {
+            // Chat decides what to show while the app is open.
+            chatNotificationChannel?.invokeMethod("willPresent", arguments: notification.request.content.userInfo)
+            completionHandler([])
+        } else if UIApplication.shared.applicationState == .active {
             fcmMethodChannel?.invokeMethod(
                 CoreUtils.FCM_ON_MESSAGE_METHOD_NAME,
                 arguments: notification.request.content.userInfo)
@@ -163,6 +177,21 @@ import flutter_local_notifications
         let userInfo = response.notification.request.content.userInfo
         // Earlier builds registered mail actions. They must never become body taps.
         guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else {
+            completionHandler()
+            return
+        }
+        if userInfo["NotificationId"] != nil {
+            super.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
+            return
+        }
+        if userInfo["room_id"] != nil {
+            pendingChatNotification = userInfo
+            chatNotificationChannel?.invokeMethod("didReceive", arguments: userInfo) { result in
+                // Not heard before chat started: it asks with getInitialNoti.
+                if !(result is FlutterError) && (result as? NSObject) !== FlutterMethodNotImplemented {
+                    self.pendingChatNotification = nil
+                }
+            }
             completionHandler()
             return
         }
@@ -288,6 +317,18 @@ extension AppDelegate {
             try url.setResourceValues(values)
         } catch {
             NSLog("[AppDelegate] excludeDocumentsFromBackup failed: \(error)")
+        }
+    }
+
+    private func createChatNotificationChannel(_ binaryMessenger: FlutterBinaryMessenger) {
+        chatNotificationChannel = FlutterMethodChannel(name: "twake_apn", binaryMessenger: binaryMessenger)
+        chatNotificationChannel?.setMethodCallHandler { [weak self] call, result in
+            guard call.method == "getInitialNoti" else {
+                result(FlutterMethodNotImplemented)
+                return
+            }
+            result(self?.pendingChatNotification)
+            self?.pendingChatNotification = nil
         }
     }
 

@@ -1144,6 +1144,25 @@ void main() {
         reason: 'the failure must still be reported for diagnostics',
       );
     });
+
+    test('an unexpected verify failure is logged by type only', () async {
+      const secret = 'VERIFY-SECRET-321abc';
+      final auth = ScriptedAuthClient()..verifyError = StateError(secret);
+      final ctrl = TwakeWelcomeController(authClient: auth);
+      ctrl.onCountrySelected(countries.firstWhere((c) => c.code == 'TH'));
+      ctrl.phoneController.text = '812345678';
+      ctrl.phase = OtpPhase.code;
+      ctrl.codeController.text = '123456';
+
+      await ctrl.verifyCode();
+      expect(ctrl.error, 'Verification failed. Try again.');
+      ctrl.dispose();
+
+      expect(logs.everything, contains('StateError'));
+      for (final private in [secret, '123456', '812345678']) {
+        expect(logs.everything, isNot(contains(private)));
+      }
+    });
   });
 
   group('OTP session origin', () {

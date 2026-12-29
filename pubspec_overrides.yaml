@@ -1,0 +1,90 @@
+# Versions shared with the other half of the superapp. Only libraries whose own
+# limits would otherwise refuse the shared version; pubspec.lock holds the rest.
+dependency_overrides:
+  analyzer: 13.3.0
+  app_links: 6.4.1
+  build_runner: 2.16.1
+  built_collection: 5.1.2
+  byte_converter: 2.0.0
+  cli_util: 0.6.2
+  connectivity_plus: 7.3.1
+  contacts_service:
+    git:
+      url: https://github.com/linagora/flutter_contacts.git
+      ref: db61bece7ba0b543fdc4af68cfb7c2c958887418
+  cupertino_icons: 1.0.9
+  dio: 5.11.1
+  enough_html_editor:
+    git:
+      url: https://github.com/linagora/enough_html_editor.git
+      ref: e1302796a79e8689e09de65544f343db2b798dff
+  enough_platform_widgets:
+    git:
+      url: https://github.com/Enough-Software/enough_platform_widgets.git
+      ref: 1843df56aa78236e4eb3483e3b1a9447855fbd20
+  equatable: 2.1.0
+  firebase_core: 4.15.0
+  firebase_messaging: 17.0.0
+  flutter_appauth_web:
+    git:
+      url: https://github.com/linagora/flutter_appauth_web.git
+      ref: 0952346bf781bd87b93b8c61619f81a264be52db
+  flutter_date_range_picker:
+    git:
+      url: https://github.com/linagora/flutter-date-range-picker.git
+      ref: 860803b73cf48c7a28b3b67d05a13b3a4adbe249
+  flutter_image_compress: 2.5.1
+  flutter_lints: 2.0.3
+  flutter_portal: 1.1.4
+  flutter_secure_storage: 9.2.4
+  flutter_secure_storage_windows: 2.1.1
+  flutter_slidable: 4.0.0
+  flutter_svg: 2.6.0
+  flutter_typeahead: 5.2.0
+  freezed_annotation: 3.1.0
+  html: 0.15.4
+  html_editor_enhanced:
+    git:
+      url: https://github.com/linagora/html-editor-enhanced.git
+      ref: 9dd5b0964e0444d8a757cd4237e087fbe45a0054
+  http_mock_adapter: 0.6.1
+  http_parser: 4.1.2
+  intl_generator:
+    git:
+      url: https://github.com/linagora/intl_generator.git
+      ref: c6d4474add36a5ba5d7cd6d8f4acdd21cc06cb3a
+  jmap_dart_client:
+    git:
+      url: https://github.com/linagora/jmap-dart-client.git
+      ref: fd1be98c3e7cf7d13c0d7b59274d264f1b14596f
+  json_annotation: 4.12.0
+  json_serializable: 6.15.2
+  linagora_design_flutter:
+    git:
+      url: https://github.com/linagora/linagora-design-flutter.git
+      ref: 98ac5e7303f9b8efa396d7033d7954abd5e40786
+  lottie: 3.6.1
+  path_provider: 2.1.6
+  path_provider_platform_interface: 2.1.3
+  permission_handler: 12.0.3
+  pointer_interceptor: 0.10.1+3
+  pointycastle: 4.0.0
+  rich_text_composer:
+    git:
+      url: https://github.com/linagora/rich-text-composer.git
+      ref: fad6dc0102d07589c1cc6af97f1d8092749d1185
+  sanitize_html:
+    git:
+      url: https://github.com/linagora/dart-neats.git
+      ref: 7e8bd3e8c5f7b5ab21f1ccc7324b41679778afbe
+      path: sanitize_html
+  sentry_dio: 9.30.1
+  sentry_flutter: 9.30.1
+  shared_preferences: 2.5.5
+  twake_previewer_flutter:
+    git:
+      url: https://github.com/linagora/twake-previewer-flutter.git
+      ref: 103cfd3695929ad438a91bd601ca12afca6149bf
+  uuid: 4.6.0
+  vm_service: 15.4.0
+  xml: 7.1.0

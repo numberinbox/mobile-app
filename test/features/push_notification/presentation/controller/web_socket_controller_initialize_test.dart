@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
+// ignore: depend_on_referenced_packages
+import 'package:connectivity_plus_platform_interface/connectivity_plus_platform_interface.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:core/utils/platform_info.dart';
 import 'package:dartz/dartz.dart';
 import 'package:fcm/model/type_name.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -10,6 +14,8 @@ import 'package:jmap_dart_client/jmap/account_id.dart';
 import 'package:jmap_dart_client/jmap/core/id.dart';
 import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
+import 'package:tmail_ui_user/features/network_connection/presentation/web_network_connection_controller.dart'
+    if (dart.library.io) 'package:tmail_ui_user/features/network_connection/presentation/network_connection_controller.dart';
 import 'package:tmail_ui_user/features/push_notification/domain/state/web_socket_push_state.dart';
 import 'package:tmail_ui_user/features/push_notification/domain/usecases/connect_web_socket_interactor.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/controller/web_socket_controller.dart';
@@ -18,6 +24,13 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../../fixtures/session_fixtures.dart';
 import 'push_base_controller_test.mocks.dart';
 import 'web_socket_controller_initialize_test.mocks.dart';
+
+class _Connectivity extends ConnectivityPlatform {
+  final changes = StreamController<List<ConnectivityResult>>.broadcast();
+
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged => changes.stream;
+}
 
 @GenerateNiceMocks([
   MockSpec<ConnectWebSocketInteractor>(),
@@ -101,5 +114,27 @@ void main() {
     verify(connectInteractor.execute(session, mine)).called(1);
     verify(connectInteractor.execute(session, other)).called(1);
     expect(sentPushTypes(), [mailTypes, labelTypes]);
+  });
+
+  test('in a browser, going offline closes the socket and reconnecting opens '
+      'a new one', () async {
+    final original = ConnectivityPlatform.instance;
+    final connectivity = _Connectivity();
+    ConnectivityPlatform.instance = connectivity;
+    PlatformInfo.isTestingForWeb = true;
+    addTearDown(() {
+      PlatformInfo.isTestingForWeb = false;
+      ConnectivityPlatform.instance = original;
+    });
+    Get.put(NetworkConnectionController(Connectivity()));
+    await initialize(mine, isLabelAvailable: false);
+
+    connectivity.changes.add([ConnectivityResult.none]);
+    await pumpEventQueue();
+    verify(sink.close()).called(1);
+
+    connectivity.changes.add([ConnectivityResult.wifi]);
+    await pumpEventQueue();
+    verify(connectInteractor.execute(session, mine)).called(2);
   });
 }

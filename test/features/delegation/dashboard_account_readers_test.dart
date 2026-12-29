@@ -28,6 +28,8 @@ const _personalAccountReaders = <String, int>{
   'lib/features/mailbox_dashboard/presentation/extensions/labels/handle_logic_label_extension.dart': 2,
   // NumberInbox device contacts belong to the signed-in user.
   'lib/features/composer/presentation/composer_controller.dart': 1,
+  // The host app signs out the user, not a mailbox they are looking at.
+  'lib/features/numberinbox/mail_sign_out.dart': 1,
   // Send queue: each mail keeps the account it was written in (T-04).
   'lib/features/sending_queue/presentation/sending_queue_controller.dart': 2,
 };

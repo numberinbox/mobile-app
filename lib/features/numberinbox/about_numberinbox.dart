@@ -9,17 +9,29 @@ class AboutNumberInbox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('About NumberInbox')),
+      appBar: AppBar(title: const Text('About NumberInbox Mail')),
       body: SingleChildScrollView(
         padding: const EdgeInsetsDirectional.all(24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Image(
-              image: AssetImage('assets/images/numberinbox_mark.png'),
-              width: 78,
-              height: 78,
-              fit: BoxFit.contain,
+            const ExcludeSemantics(
+              child: SizedBox.square(
+                dimension: 78,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: NumberInboxPalette.primaryActionGradient,
+                    borderRadius: BorderRadius.all(Radius.circular(20)),
+                  ),
+                  child: Center(
+                    child: Icon(
+                      Icons.mail_outline_rounded,
+                      size: 42,
+                      color: NumberInboxPalette.primaryActionForeground,
+                    ),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(height: 14),
             const Text(

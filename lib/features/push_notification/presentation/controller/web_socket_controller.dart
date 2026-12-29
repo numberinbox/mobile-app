@@ -61,7 +61,7 @@ class WebSocketController extends PushBaseController {
 
   ConnectWebSocketInteractor? _connectWebSocketInteractor;
   NetworkConnectionController? _networkConnectionController;
-  StreamSubscription<ConnectivityResult>? _connectivitySubscription;
+  StreamSubscription<List<ConnectivityResult>>? _connectivitySubscription;
 
   static final List<TypeName> _mailTypePushSupported = [
     TypeName.emailType,
@@ -368,7 +368,7 @@ class WebSocketController extends PushBaseController {
     _connectivitySubscription = _networkConnectionController
       ?.connectivity
       .onConnectivityChanged.listen((status) {
-        if (status == ConnectivityResult.none) {
+        if (status.contains(ConnectivityResult.none)) {
           log('WebSocketController::_monitorNetwork:No network connection');
           _cleanUpWebSocketResources();
         } else {
