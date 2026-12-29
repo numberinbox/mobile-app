@@ -122,3 +122,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Claude Code, December 29, 2026, fixing what the merge requested by Manish Thakur broke.
 - Why: the superapp's analyzer breaks `intl_generator`, and Twake Mail 0.43.0 needs the newer client to cap mail changes.
 - Scope: `scripts/prebuild.sh`, `tool/l10n`, `pubspec_overrides.yaml`.
+
+## 2026-12-29, [UI] Allow the superapp to supply its entry branding
+
+- Decision: The host supplies the suite mark, wordmark, and action gradient for startup and phone sign-in. Standalone Mail keeps its default resources.
+- Decided by: Manish Thakur, Codex chat, approving the NumberInbox superapp rebranding plan.
+- Why: People see the suite identity from launch through sign-in and recognize the existing Mail identity inside the app.
+- Scope: The mark, wordmark, and presentation of the Send code and Verify actions.

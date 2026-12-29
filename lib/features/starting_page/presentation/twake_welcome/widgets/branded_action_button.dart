@@ -1,6 +1,7 @@
 import 'package:core/presentation/resources/numberinbox_palette.dart';
 import 'package:core/presentation/utils/theme_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:tmail_ui_user/features/numberinbox/entry_branding.dart';
 
 /// The NumberInbox primary action used by the welcome flow.
 ///
@@ -49,7 +50,8 @@ class BrandedActionButton extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: isDisabledFill
             ? const LinearGradient(colors: [_disabledFill, _disabledFill])
-            : NumberInboxPalette.primaryActionGradient,
+            : EntryBranding.maybeOf(context)?.actionGradient ??
+                  NumberInboxPalette.primaryActionGradient,
         borderRadius: BorderRadius.circular(radius),
       ),
       child: SizedBox(

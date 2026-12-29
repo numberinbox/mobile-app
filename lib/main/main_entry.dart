@@ -19,7 +19,7 @@ Future<void> runTmail() async {
   runApp(const TMailApp());
 }
 
-Future<void> runTmailPreload() async {
+Future<void> runTmailPreload({String? splashMarkAsset}) async {
   // Before any binding can restore the drafts copied from the opener tab.
   if (PlatformInfo.isWeb) ChildTabSessionCleaner().run();
   ThemeUtils.setSystemLightUIStyle();
@@ -27,7 +27,8 @@ Future<void> runTmailPreload() async {
   await Future.wait([
     MainBindings().dependencies(),
     HiveCacheConfig.instance.setUp(),
-    if (PlatformInfo.isMobile) AssetPreloader.preloadSplashMark(),
+    if (PlatformInfo.isMobile)
+      AssetPreloader.preloadSplashMark(assetPath: splashMarkAsset),
     if (PlatformInfo.isWeb) AssetPreloader.preloadHtmlEditorAssets(),
   ], eagerError: false);
 

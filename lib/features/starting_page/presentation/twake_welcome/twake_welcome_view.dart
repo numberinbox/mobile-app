@@ -1,4 +1,5 @@
 import 'package:dlibphonenumber/dlibphonenumber.dart';
+import 'package:tmail_ui_user/features/numberinbox/entry_branding.dart';
 import 'package:tmail_ui_user/features/starting_page/presentation/twake_welcome/widgets/verification_code_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +17,7 @@ class TwakeWelcomeView extends GetWidget<TwakeWelcomeController> {
 
   @override
   Widget build(BuildContext context) {
+    final brand = EntryBranding.maybeOf(context);
     SystemChrome.setPreferredOrientations([
       DeviceOrientation.portraitUp,
       DeviceOrientation.portraitDown,
@@ -49,7 +51,7 @@ class TwakeWelcomeView extends GetWidget<TwakeWelcomeController> {
                               minWidth: 256, maxWidth: 256,
                               minHeight: 256, maxHeight: 256,
                               child: Image.asset(
-                                'assets/splash/numberinbox_splash_mark.png',
+                                brand?.markAsset ?? 'assets/splash/numberinbox_splash_mark.png',
                                 width: 256, height: 256,
                                 fit: BoxFit.contain,
                               ),
@@ -57,7 +59,7 @@ class TwakeWelcomeView extends GetWidget<TwakeWelcomeController> {
                           ),
                         ),
                         SvgPicture.asset(
-                          'assets/images/numberinbox_wordmark.svg',
+                          brand?.wordmarkAsset ?? 'assets/images/numberinbox_wordmark.svg',
                           semanticsLabel: 'NumberInbox',
                           width: 244,
                           height: 48,

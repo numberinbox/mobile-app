@@ -12,6 +12,10 @@ import 'package:jmap_dart_client/jmap/mail/email/email.dart';
 import 'package:model/model.dart';
 import 'package:rxdart/rxdart.dart';
 
+/// Set by an app that shows mail beside other things, to bring mail forward
+/// when one of its notifications is tapped.
+void Function()? hostMailOpened;
+
 class IOSNotificationManager {
 
   static const _notificationInteractionChannel = MethodChannel('notification_interaction_channel');
@@ -30,6 +34,7 @@ class IOSNotificationManager {
     if (action is! String || action.isNotEmpty) return;
     final payload = jsonEncode({'niVersion': arguments['niVersion'], 'niAccountId': arguments['niAccountId'], 'emailId': arguments['emailId']});
     if (NumberInboxNotificationTarget.decode(payload) == null) return;
+    hostMailOpened?.call();
     pendingNumberInboxResponse.add(NotificationResponse(
       notificationResponseType: NotificationResponseType.selectedNotification,
       actionId: action, payload: payload));
@@ -59,7 +64,10 @@ class IOSNotificationManager {
         log('IOSNotificationManager::listenClickNotification: $methodCall');
         if (methodCall.method == CURRENT_EMAIL_ID_IN_NOTIFICATION_CLICK_WHEN_APP_FOREGROUND_OR_BACKGROUND) {
           final tap = notificationTapOf(methodCall.arguments);
-          if (tap != null) setPendingCurrentEmailId(tap);
+          if (tap != null) {
+            setPendingCurrentEmailId(tap);
+            hostMailOpened?.call();
+          }
         }
       });
 

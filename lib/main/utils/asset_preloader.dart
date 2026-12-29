@@ -9,9 +9,9 @@ class AssetPreloader {
   const AssetPreloader._();
 
   /// Keep the native splash visible until its Flutter replacement can paint.
-  static Future<void> preloadSplashMark() async {
-    final stream = const AssetImage(
-      'assets/splash/numberinbox_splash_mark.png',
+  static Future<void> preloadSplashMark({String? assetPath}) async {
+    final stream = AssetImage(
+      assetPath ?? 'assets/splash/numberinbox_splash_mark.png',
     ).resolve(const ImageConfiguration());
     final ready = Completer<void>();
     late ImageStreamListener listener;
