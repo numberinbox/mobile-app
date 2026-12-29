@@ -198,6 +198,8 @@ void main() {
 
   test('parses the invite in an attachment', () async {
     final (calendar, server) = client({
+      'CalendarEvent/query': (_) => {'ids': <String>[]},
+      'CalendarEvent/get': (_) => {'list': <Object>[]},
       'CalendarEvent/parse': (_) => {
             'parsed': {'blob': [invite()]},
           },
@@ -208,7 +210,31 @@ void main() {
     expect(parsed.single.event['uid'], 'u1');
     expect(parsed.single.myStatus, 'needs-action');
     expect(parsed.single.canAnswer, true);
-    expect((server.requests.last.data as Map)['using'], contains('urn:ietf:params:jmap:calendars:parse'));
+    expect(
+      server.requests.map((r) => (r.data as Map?)?['using']).nonNulls.first,
+      contains('urn:ietf:params:jmap:calendars:parse'),
+    );
+  });
+
+  test('shows the answer the calendar holds, not the one that was sent', () async {
+    final (calendar, _) = client({
+      'CalendarEvent/parse': (_) => {
+            'parsed': {'blob': [invite()]},
+          },
+      'CalendarEvent/query': (_) => {'ids': ['e']},
+      'CalendarEvent/get': (_) => {
+            'list': [
+              {
+                'id': 'e',
+                'participants': {
+                  'g': {'calendarAddress': 'mailto:$me', 'participationStatus': 'accepted'},
+                },
+              },
+            ],
+          },
+    });
+
+    expect((await calendar.parse(auth, 'blob')).single.myStatus, 'accepted');
   });
 
   test('only an invitation that names me, from someone else, can be answered', () async {

@@ -43,7 +43,10 @@ class CalendarEntry {
 
 /// An event read from a mail attachment.
 class CalendarInvite {
-  const CalendarInvite(this.event, this.address);
+  const CalendarInvite(this.event, this.address, {this.storedStatus});
+
+  /// My answer on the calendar's copy, when it has one.
+  final String? storedStatus;
 
   /// JSCalendar, as the server parsed it.
   final Map<String, dynamic> event;
@@ -65,6 +68,7 @@ class CalendarInvite {
   }
 
   String? get myStatus {
+    if (storedStatus case final status?) return status;
     final key = keyOf(event['participants'], address);
     return key == null ? null : event['participants'][key]['participationStatus'] as String?;
   }
@@ -148,12 +152,33 @@ class CalendarClient {
     );
     final entries = (responses.single['parsed'] as Map?)?[blobId] as List?;
     if (entries == null || entries.isEmpty) throw const CalendarException('notParsable');
-    return [for (final event in entries) CalendarInvite((event as Map).cast(), session.address)];
+    return [
+      for (final event in entries)
+        await _withStoredStatus(authorization, CalendarInvite((event as Map).cast(), session.address)),
+    ];
   }
 
-  /// [status] is `accepted`, `tentative` or `declined`. The server tells the organizer.
-  Future<void> answer(String authorization, CalendarInvite invite, String status) async {
-    if (!invite.canAnswer) throw const CalendarException('notInvited');
+  /// The attachment holds the answer as it was sent, not the one given since.
+  Future<CalendarInvite> _withStoredStatus(String authorization, CalendarInvite invite) async {
+    if (!invite.canAnswer) return invite;
+    try {
+      final stored = await _stored(authorization, invite);
+      if (stored == null) return invite;
+      final key = CalendarInvite.keyOf(stored['participants'], invite.address);
+      if (key == null) return invite;
+      return CalendarInvite(
+        invite.event,
+        invite.address,
+        storedStatus: stored['participants'][key]['participationStatus'] as String?,
+      );
+    } on CalendarException {
+      // The invite is still worth showing.
+      return invite;
+    }
+  }
+
+  /// The calendar's event for [invite], if it has one.
+  Future<Map?> _stored(String authorization, CalendarInvite invite) async {
     final found = await _send(authorization, [
       ('CalendarEvent/query', {'filter': {'uid': invite.event['uid']}}),
       (
@@ -164,9 +189,15 @@ class CalendarClient {
         },
       ),
     ]);
-    final existing = found.last['list'] as List;
-    if (existing.isNotEmpty) {
-      final event = existing.first as Map;
+    final list = found.last['list'] as List;
+    return list.isEmpty ? null : list.first as Map;
+  }
+
+  /// [status] is `accepted`, `tentative` or `declined`. The server tells the organizer.
+  Future<void> answer(String authorization, CalendarInvite invite, String status) async {
+    if (!invite.canAnswer) throw const CalendarException('notInvited');
+    final event = await _stored(authorization, invite);
+    if (event != null) {
       final key = CalendarInvite.keyOf(event['participants'], invite.address);
       if (key == null) throw const CalendarException('notInvited');
       final pointer = key.replaceAll('~', '~0').replaceAll('/', '~1');
@@ -175,19 +206,19 @@ class CalendarClient {
       });
       return;
     }
-    final event = {
+    final added = {
       for (final entry in invite.event.entries)
         // What the parser adds, which a new event may not carry.
         if (entry.value != null && !const {'method', 'version', 'prodId'}.contains(entry.key))
           entry.key: entry.value,
     };
     final participants = {
-      for (final entry in (event['participants'] as Map).entries)
+      for (final entry in (added['participants'] as Map).entries)
         entry.key: {...entry.value as Map},
     };
     participants[CalendarInvite.keyOf(participants, invite.address)]!['participationStatus'] = status;
     await _set(authorization, create: {
-      ...event,
+      ...added,
       'participants': participants,
       'calendarIds': {await _defaultCalendar(authorization): true},
     });
