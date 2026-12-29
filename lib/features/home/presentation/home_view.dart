@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:tmail_ui_user/features/home/presentation/home_controller.dart';
+import 'package:tmail_ui_user/features/numberinbox/entry_branding.dart';
 
 class HomeView extends GetWidget<HomeController> {
   const HomeView({Key? key}) : super(key: key);
@@ -35,6 +36,7 @@ class HomeView extends GetWidget<HomeController> {
 
   @override
   Widget build(BuildContext context) {
+    final brand = EntryBranding.maybeOf(context);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: _whiteSplashStyle,
       child: ColoredBox(
@@ -47,10 +49,11 @@ class HomeView extends GetWidget<HomeController> {
                 constraints.maxHeight / 2 + _belowMarkExtent;
             return Stack(
               children: [
-                const Center(
+                Center(
                   child: Image(
-                    image:
-                        AssetImage('assets/splash/numberinbox_splash_mark.png'),
+                    image: AssetImage(
+                      brand?.markAsset ?? 'assets/splash/numberinbox_splash_mark.png',
+                    ),
                     width: _markCanvasSize,
                     height: _markCanvasSize,
                   ),
@@ -64,7 +67,7 @@ class HomeView extends GetWidget<HomeController> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       SvgPicture.asset(
-                        'assets/images/numberinbox_wordmark.svg',
+                        brand?.wordmarkAsset ?? 'assets/images/numberinbox_wordmark.svg',
                         width: 234,
                         fit: BoxFit.contain,
                       ),

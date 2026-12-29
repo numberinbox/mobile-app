@@ -16,13 +16,14 @@ Future<void> runTmail() async {
   runApp(const TMailApp());
 }
 
-Future<void> runTmailPreload() async {
+Future<void> runTmailPreload({String? splashMarkAsset}) async {
   ThemeUtils.setSystemLightUIStyle();
 
   await Future.wait([
     MainBindings().dependencies(),
     HiveCacheConfig.instance.setUp(),
-    if (PlatformInfo.isMobile) AssetPreloader.preloadSplashMark(),
+    if (PlatformInfo.isMobile)
+      AssetPreloader.preloadSplashMark(assetPath: splashMarkAsset),
     if (PlatformInfo.isWeb) AssetPreloader.preloadHtmlEditorAssets(),
   ], eagerError: false);
 
