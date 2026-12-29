@@ -163,7 +163,7 @@ class CalendarClient {
     if (!invite.canAnswer) return invite;
     try {
       final stored = await _stored(authorization, invite);
-      if (stored == null) return invite;
+      if (stored == null || !_sameOrganizer(stored, invite)) return invite;
       final key = CalendarInvite.keyOf(stored['participants'], invite.address);
       if (key == null) return invite;
       return CalendarInvite(
@@ -177,6 +177,10 @@ class CalendarClient {
     }
   }
 
+  static bool _sameOrganizer(Map stored, CalendarInvite invite) =>
+      '${stored['organizerCalendarAddress']}'.toLowerCase() ==
+      '${invite.event['organizerCalendarAddress']}'.toLowerCase();
+
   /// The calendar's event for [invite], if it has one.
   Future<Map?> _stored(String authorization, CalendarInvite invite) async {
     final found = await _send(authorization, [
@@ -185,7 +189,7 @@ class CalendarClient {
         'CalendarEvent/get',
         {
           '#ids': {'resultOf': '0', 'name': 'CalendarEvent/query', 'path': '/ids'},
-          'properties': ['id', 'participants'],
+          'properties': ['id', 'participants', 'organizerCalendarAddress'],
         },
       ),
     ]);
@@ -198,6 +202,9 @@ class CalendarClient {
     if (!invite.canAnswer) throw const CalendarException('notInvited');
     final event = await _stored(authorization, invite);
     if (event != null) {
+      // Anyone can reuse an event's uid. Changing one I organize, or another
+      // person's, would send mail on the word of this attachment.
+      if (!_sameOrganizer(event, invite)) throw const CalendarException('otherEvent');
       final key = CalendarInvite.keyOf(event['participants'], invite.address);
       if (key == null) throw const CalendarException('notInvited');
       final pointer = key.replaceAll('~', '~0').replaceAll('/', '~1');

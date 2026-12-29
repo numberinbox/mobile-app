@@ -226,6 +226,7 @@ void main() {
             'list': [
               {
                 'id': 'e',
+                'organizerCalendarAddress': 'mailto:$organizer',
                 'participants': {
                   'g': {'calendarAddress': 'mailto:$me', 'participationStatus': 'accepted'},
                 },
@@ -289,6 +290,7 @@ void main() {
             'list': [
               {
                 'id': 'e',
+                'organizerCalendarAddress': 'mailto:$organizer',
                 'participants': {
                   'a/b': {'calendarAddress': 'mailto:${me.toUpperCase()}'},
                 },
@@ -303,5 +305,33 @@ void main() {
     final set = server.calls.last.$2;
     expect(set['sendSchedulingMessages'], true);
     expect(set['update'], {'e': {'participants/a~1b/participationStatus': 'declined'}});
+  });
+
+  test('an invite cannot change an event someone else organizes under its uid', () async {
+    for (final theirs in ['mailto:$me', 'mailto:other@numberinbox.test']) {
+      final (calendar, server) = client({
+        'CalendarEvent/parse': (_) => {
+              'parsed': {'blob': [invite()]},
+            },
+        'CalendarEvent/query': (_) => {'ids': ['e']},
+        'CalendarEvent/get': (_) => {
+              'list': [
+                {
+                  'id': 'e',
+                  'organizerCalendarAddress': theirs,
+                  'participants': {
+                    'g': {'calendarAddress': 'mailto:$me', 'participationStatus': 'accepted'},
+                  },
+                },
+              ],
+            },
+      });
+
+      final parsed = (await calendar.parse(auth, 'blob')).single;
+
+      expect(parsed.myStatus, 'needs-action');
+      await expectLater(calendar.answer(auth, parsed, 'declined'), throwsA(isA<CalendarException>()));
+      expect(server.calls.map((c) => c.$1), isNot(contains('CalendarEvent/set')));
+    }
   });
 }
