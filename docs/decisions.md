@@ -115,3 +115,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Claude Code session, December 29, 2026, choosing to merge first rather than release from the branch.
 - Why: the store release builds only merged and tested code, and a test build without 0.43.0 would lag main.
 - Scope: the merge and its conflict resolutions; behaviour on each side is kept.
+
+## 2026-12-29, [Infra] Build the merged mail code with the superapp's libraries
+
+- Decision: translations are generated from `tool/l10n` with the analyzer `intl_generator` supports, and the `jmap_dart_client` pin moves to `eb4f5fc`.
+- Decided by: Claude Code, December 29, 2026, fixing what the merge requested by Manish Thakur broke.
+- Why: the superapp's analyzer breaks `intl_generator`, and Twake Mail 0.43.0 needs the newer client to cap mail changes.
+- Scope: `scripts/prebuild.sh`, `tool/l10n`, `pubspec_overrides.yaml`.
