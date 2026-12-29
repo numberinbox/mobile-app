@@ -26,6 +26,11 @@ class CalendarEntry {
     required this.end,
     required this.allDay,
     required this.repeats,
+    this.seriesId = '',
+    this.mine = false,
+    this.answer,
+    this.hasGuests = false,
+    this.cancelled = false,
   });
 
   final String id;
@@ -39,6 +44,19 @@ class CalendarEntry {
   final DateTime end;
   final bool allDay;
   final bool repeats;
+
+  /// What a change addresses: the whole series of a repeat, else [id].
+  final String seriesId;
+
+  /// Made in this mailbox, so it can be changed here.
+  final bool mine;
+
+  /// My answer, when I am a guest of someone else's meeting.
+  final String? answer;
+
+  /// Others hear about a change or a removal.
+  final bool hasGuests;
+  final bool cancelled;
 }
 
 /// An event read from a mail attachment.
@@ -93,7 +111,8 @@ class CalendarClient {
 
   /// Events between two UTC instants, with repeats as separate entries.
   Future<List<CalendarEntry>> events(String authorization, {required DateTime from, required DateTime to}) async {
-    final responses = await _send(authorization, [
+    final session = await _session(authorization);
+    final responses = await _send(authorization, session: session, [
       (
         'CalendarEvent/query',
         {
@@ -108,13 +127,14 @@ class CalendarClient {
           '#ids': {'resultOf': '0', 'name': 'CalendarEvent/query', 'path': '/ids'},
           'properties': [
             'id', 'title', 'description', 'locations', 'utcStart', 'utcEnd', 'showWithoutTime', 'baseEventId',
+            'isOrigin', 'participants', 'organizerCalendarAddress', 'status',
           ],
           'timeZone': 'Etc/UTC',
         },
       ),
     ]);
     return [
-      for (final event in responses.last['list'] as List) _entry((event as Map).cast()),
+      for (final event in responses.last['list'] as List) _entry((event as Map).cast(), session.address),
     ];
   }
 
@@ -128,18 +148,65 @@ class CalendarClient {
     bool allDay = false,
     String notes = '',
   }) async {
-    final from = allDay ? DateTime.utc(start.year, start.month, start.day) : start.toUtc();
-    final to = allDay ? DateTime.utc(end.year, end.month, end.day) : end.toUtc();
+    final when = _when(start, end, allDay)..removeWhere((_, value) => value == null || value == false);
     await _set(authorization, create: {
       '@type': 'Event',
       'calendarIds': {await _defaultCalendar(authorization): true},
       'title': title,
       if (notes.isNotEmpty) 'description': notes,
-      'start': _local(from),
-      if (!allDay) 'timeZone': 'Etc/UTC',
-      'duration': _duration(to.difference(from)),
-      if (allDay) 'showWithoutTime': true,
+      ...when,
     });
+  }
+
+  /// A timed event is kept in UTC; an all-day one by its dates alone.
+  static Map<String, Object?> _when(DateTime start, DateTime end, bool allDay) {
+    final from = allDay ? DateTime.utc(start.year, start.month, start.day) : start.toUtc();
+    final to = allDay ? DateTime.utc(end.year, end.month, end.day) : end.toUtc();
+    return {
+      'start': _local(from),
+      'timeZone': allDay ? null : 'Etc/UTC',
+      'duration': _duration(to.difference(from)),
+      'showWithoutTime': allDay,
+    };
+  }
+
+  /// Changes what is given and leaves the rest.
+  Future<void> update(
+    String authorization,
+    String seriesId, {
+    String? title,
+    String? notes,
+    ({DateTime start, DateTime end, bool allDay})? times,
+  }) async {
+    final patch = {
+      if (title != null) 'title': title,
+      if (notes != null) 'description': notes,
+      if (times != null) ..._when(times.start, times.end, times.allDay),
+    };
+    if (patch.isNotEmpty) await _set(authorization, update: {seriesId: patch});
+  }
+
+  Future<void> delete(String authorization, String seriesId) => _set(authorization, destroy: [seriesId]);
+
+  /// My answer to a meeting already in the calendar.
+  Future<void> respond(String authorization, String seriesId, String status) async {
+    final session = await _session(authorization);
+    final responses = await _send(authorization, session: session, [
+      (
+        'CalendarEvent/get',
+        {
+          'ids': [seriesId],
+          'properties': ['id', 'participants', 'organizerCalendarAddress', 'isOrigin'],
+        },
+      ),
+    ]);
+    final event = (responses.single['list'] as List).firstOrNull as Map?;
+    if (event == null) throw const CalendarException('notFound');
+    final organizer = '${event['organizerCalendarAddress']}'.toLowerCase();
+    if (event['isOrigin'] == true || organizer == 'mailto:${session.address.toLowerCase()}') {
+      throw const CalendarException('notInvited');
+    }
+    await _setMyStatus(authorization, event, session.address, status);
   }
 
   Future<List<CalendarInvite>> parse(String authorization, String blobId) async {
@@ -205,12 +272,7 @@ class CalendarClient {
       // Anyone can reuse an event's uid. Changing one I organize, or another
       // person's, would send mail on the word of this attachment.
       if (!_sameOrganizer(event, invite)) throw const CalendarException('otherEvent');
-      final key = CalendarInvite.keyOf(event['participants'], invite.address);
-      if (key == null) throw const CalendarException('notInvited');
-      final pointer = key.replaceAll('~', '~0').replaceAll('/', '~1');
-      await _set(authorization, update: {
-        event['id'] as String: {'participants/$pointer/participationStatus': status},
-      });
+      await _setMyStatus(authorization, event, invite.address, status);
       return;
     }
     final added = {
@@ -231,6 +293,16 @@ class CalendarClient {
     });
   }
 
+  /// Changes [address]'s answer on a stored [event], and nothing else of it.
+  Future<void> _setMyStatus(String authorization, Map event, String address, String status) async {
+    final key = CalendarInvite.keyOf(event['participants'], address);
+    if (key == null) throw const CalendarException('notInvited');
+    final pointer = key.replaceAll('~', '~0').replaceAll('/', '~1');
+    await _set(authorization, update: {
+      event['id'] as String: {'participants/$pointer/participationStatus': status},
+    });
+  }
+
   Future<String> _defaultCalendar(String authorization) async {
     final responses = await _send(authorization, [('Calendar/get', {'ids': null})]);
     final list = (responses.single['list'] as List).cast<Map>();
@@ -242,6 +314,7 @@ class CalendarClient {
     String authorization, {
     Map<String, Object?>? create,
     Map<String, Object?>? update,
+    List<String>? destroy,
   }) async {
     final responses = await _send(authorization, [
       (
@@ -249,18 +322,22 @@ class CalendarClient {
         {
           if (create != null) 'create': {'new': create},
           if (update != null) 'update': update,
+          if (destroy != null) 'destroy': destroy,
           'sendSchedulingMessages': true,
         },
       ),
     ]);
-    final refused = (responses.single[create != null ? 'notCreated' : 'notUpdated'] as Map?)?.values;
-    if (refused != null && refused.isNotEmpty) {
-      throw CalendarException('${(refused.first as Map)['type']}');
+    for (final refused in ['notCreated', 'notUpdated', 'notDestroyed']) {
+      final errors = (responses.single[refused] as Map?)?.values;
+      if (errors != null && errors.isNotEmpty) throw CalendarException('${(errors.first as Map)['type']}');
     }
   }
 
-  CalendarEntry _entry(Map<String, dynamic> event) {
+  CalendarEntry _entry(Map<String, dynamic> event, String address) {
     final locations = (event['locations'] as Map?)?.values;
+    final participants = event['participants'];
+    final mine = event['isOrigin'] == true;
+    final key = CalendarInvite.keyOf(participants, address);
     return CalendarEntry(
       id: event['id'] as String,
       title: event['title'] as String? ?? '',
@@ -270,6 +347,11 @@ class CalendarClient {
       end: DateTime.parse(event['utcEnd'] as String),
       allDay: event['showWithoutTime'] == true,
       repeats: event['baseEventId'] != null,
+      seriesId: event['baseEventId'] as String? ?? event['id'] as String,
+      mine: mine,
+      answer: mine || key == null ? null : (participants as Map)[key]['participationStatus'] as String?,
+      hasGuests: participants is Map && participants.keys.any((other) => other != key),
+      cancelled: event['status'] == 'cancelled',
     );
   }
 

@@ -334,4 +334,171 @@ void main() {
       expect(server.calls.map((c) => c.$1), isNot(contains('CalendarEvent/set')));
     }
   });
+
+  group('events say what can be done with them', () {
+    Future<CalendarEntry> one(Map<String, Object?> event) async {
+      final (calendar, server) = client({
+        'CalendarEvent/query': (_) => {'ids': ['1']},
+        'CalendarEvent/get': (_) => {
+              'list': [
+                {'id': '1', 'utcStart': '2027-01-05T03:00:00Z', 'utcEnd': '2027-01-05T04:00:00Z', ...event},
+              ],
+            },
+      });
+      final entry = (await calendar.events(auth, from: DateTime.utc(2027), to: DateTime.utc(2028))).single;
+      expect(server.calls.last.$2['properties'],
+          containsAll(['isOrigin', 'participants', 'organizerCalendarAddress', 'status']));
+      return entry;
+    }
+
+    Map<String, Object?> guests(String mine) => {
+          'o': {'calendarAddress': 'mailto:$organizer', 'participationStatus': 'accepted'},
+          'g': {'calendarAddress': 'mailto:$me', 'participationStatus': mine},
+        };
+
+    test('my own event, by the id of its series', () async {
+      final entry = await one({'isOrigin': true, 'baseEventId': 'base'});
+      expect((entry.seriesId, entry.mine, entry.answer, entry.hasGuests, entry.cancelled),
+          ('base', true, null, false, false));
+    });
+
+    test("someone else's meeting, with my answer", () async {
+      final entry = await one({
+        'isOrigin': false,
+        'organizerCalendarAddress': 'mailto:$organizer',
+        'participants': guests('declined'),
+      });
+      expect((entry.seriesId, entry.mine, entry.answer, entry.hasGuests), ('1', false, 'declined', true));
+    });
+
+    test('my meeting has guests and no answer of mine', () async {
+      final entry = await one({
+        'isOrigin': true,
+        'organizerCalendarAddress': 'mailto:$me',
+        'participants': guests('accepted'),
+      });
+      expect((entry.mine, entry.answer, entry.hasGuests), (true, null, true));
+    });
+
+    test('a cancelled meeting', () async {
+      expect((await one({'status': 'cancelled'})).cancelled, true);
+    });
+
+    test('an event that does not say it is mine cannot be changed', () async {
+      expect((await one({})).mine, false);
+    });
+  });
+
+  group('changing an event', () {
+    (CalendarClient, FakeJmap) saved() => client({
+          'CalendarEvent/set': (_) => {'updated': {'e': null}},
+        });
+
+    Object? patch(FakeJmap server) => server.calls.single.$2['update']['e'];
+
+    test('sends only what changed', () async {
+      final (calendar, server) = saved();
+      await calendar.update(auth, 'e', title: 'Dinner');
+      expect(patch(server), {'title': 'Dinner'});
+      expect(server.calls.single.$2['sendSchedulingMessages'], true);
+    });
+
+    test('empties the notes', () async {
+      final (calendar, server) = saved();
+      await calendar.update(auth, 'e', notes: '');
+      expect(patch(server), {'description': ''});
+    });
+
+    test('sends new times in UTC', () async {
+      final (calendar, server) = saved();
+      await calendar.update(auth, 'e',
+          times: (start: DateTime.utc(2027, 1, 5, 9), end: DateTime.utc(2027, 1, 5, 9, 30), allDay: false));
+      expect(patch(server), {
+        'start': '2027-01-05T09:00:00',
+        'timeZone': 'Etc/UTC',
+        'duration': 'PT30M',
+        'showWithoutTime': false,
+      });
+    });
+
+    test('makes it last all day, without a time zone', () async {
+      final (calendar, server) = saved();
+      await calendar.update(auth, 'e',
+          times: (start: DateTime(2027, 1, 5), end: DateTime(2027, 1, 7), allDay: true));
+      expect(patch(server), {
+        'start': '2027-01-05T00:00:00',
+        'timeZone': null,
+        'duration': 'P2D',
+        'showWithoutTime': true,
+      });
+    });
+
+    test('asks for nothing when nothing changed', () async {
+      final (calendar, server) = saved();
+      await calendar.update(auth, 'e');
+      expect(server.requests, isEmpty);
+    });
+
+    test('a refused change is an error', () async {
+      final (calendar, _) = client({
+        'CalendarEvent/set': (_) => {'notUpdated': {'e': {'type': 'forbidden'}}},
+      });
+      await expectLater(calendar.update(auth, 'e', title: 'x'),
+          throwsA(isA<CalendarException>().having((e) => e.reason, 'reason', 'forbidden')));
+    });
+  });
+
+  test('removes an event and tells the others', () async {
+    final (calendar, server) = client({
+      'CalendarEvent/set': (_) => {'destroyed': ['base']},
+    });
+    await calendar.delete(auth, 'base');
+    expect(server.calls.single.$2['destroy'], ['base']);
+    expect(server.calls.single.$2['sendSchedulingMessages'], true);
+  });
+
+  test('a refused removal is an error', () async {
+    final (calendar, _) = client({
+      'CalendarEvent/set': (_) => {'notDestroyed': {'e': {'type': 'notFound'}}},
+    });
+    await expectLater(calendar.delete(auth, 'e'),
+        throwsA(isA<CalendarException>().having((e) => e.reason, 'reason', 'notFound')));
+  });
+
+  group('answering from the calendar', () {
+    (CalendarClient, FakeJmap) stored(Map<String, Object?> event) => client({
+          'CalendarEvent/get': (_) => {'list': [{'id': 'e', ...event}]},
+          'CalendarEvent/set': (_) => {'updated': {'e': null}},
+        });
+
+    final theirs = {
+      'isOrigin': false,
+      'organizerCalendarAddress': 'mailto:$organizer',
+      'participants': {
+        'o': {'calendarAddress': 'mailto:$organizer'},
+        'g': {'calendarAddress': 'mailto:$me', 'participationStatus': 'accepted'},
+      },
+    };
+
+    test('changes my answer alone and tells the organizer', () async {
+      final (calendar, server) = stored(theirs);
+      await calendar.respond(auth, 'e', 'declined');
+      expect(server.calls.first.$2['ids'], ['e']);
+      expect(server.calls.last.$2['update'], {'e': {'participants/g/participationStatus': 'declined'}});
+      expect(server.calls.last.$2['sendSchedulingMessages'], true);
+    });
+
+    test('refuses when I am not a guest, or the meeting is mine', () async {
+      for (final event in [
+        <String, Object?>{},
+        {...theirs, 'participants': {'o': {'calendarAddress': 'mailto:$organizer'}}},
+        {...theirs, 'isOrigin': true},
+        {...theirs, 'organizerCalendarAddress': 'mailto:$me'},
+      ]) {
+        final (calendar, server) = stored(event);
+        await expectLater(calendar.respond(auth, 'e', 'declined'), throwsA(isA<CalendarException>()));
+        expect(server.calls.map((call) => call.$1), isNot(contains('CalendarEvent/set')));
+      }
+    });
+  });
 }
