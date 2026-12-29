@@ -21,6 +21,7 @@ import 'package:jmap_dart_client/jmap/mdn/disposition.dart';
 import 'package:jmap_dart_client/jmap/mdn/mdn.dart';
 import 'package:model/error_type_handler/unknown_uri_exception.dart';
 import 'package:model/model.dart';
+import 'package:tmail_ui_user/features/numberinbox/calendar/stalwart_calendar_event_api.dart';
 import 'package:tmail_ui_user/features/base/base_controller.dart';
 import 'package:tmail_ui_user/features/base/mixin/app_loader_mixin.dart';
 import 'package:tmail_ui_user/features/base/mixin/message_dialog_action_manager.dart';
@@ -440,8 +441,9 @@ class SingleEmailController extends BaseController
 
   void _injectCalendarEventBindings(Session? session, AccountId? accountId) {
     if (session != null && accountId != null) {
-      if (CapabilityIdentifier.jamesCalendarEvent.isSupported(session, accountId)) {
-        CalendarEventInteractorBindings().dependencies();
+      final james = CapabilityIdentifier.jamesCalendarEvent.isSupported(session, accountId);
+      if (james || jmapCalendars.isSupported(session, accountId)) {
+        CalendarEventInteractorBindings(standardCalendar: !james).dependencies();
       }
     }
   }
@@ -1227,15 +1229,21 @@ class SingleEmailController extends BaseController
 
   bool _canParseCalendarEvent({required Set<Id> blobIds}) {
     return _isCalendarEventSupported &&
-      currentEmail?.hasCalendarEvent == true &&
+      // James marks invitations with a header; elsewhere the attachment says it.
+      (currentEmail?.hasCalendarEvent == true || !_isJamesCalendar) &&
       blobIds.isNotEmpty &&
       _parseCalendarEventInteractor != null;
   }
 
-  bool get _isCalendarEventSupported {
+  bool get _isJamesCalendar {
     return session != null &&
       accountId != null &&
       CapabilityIdentifier.jamesCalendarEvent.isSupported(session!, accountId!);
+  }
+
+  bool get _isCalendarEventSupported {
+    return _isJamesCalendar ||
+      (session != null && accountId != null && jmapCalendars.isSupported(session!, accountId!));
   }
 
   @visibleForTesting
@@ -1390,12 +1398,17 @@ class SingleEmailController extends BaseController
     || session!.validateCalendarEventCapability(accountId!).isAvailable == false
     || !session!.validateAcceptCounterCalendarEventCapability(accountId!);
 
+  /// Only called with a session and an account.
+  bool get _canReplyToCalendarEvent =>
+    session!.validateCalendarEventCapability(accountId!).isAvailable ||
+    jmapCalendars.isSupported(session!, accountId!);
+
   void _acceptCalendarEventAction(EmailId emailId) {
     if (_acceptCalendarEventInteractor == null
       || _displayingEventBlobId == null
       || accountId == null
       || session == null
-      || session!.validateCalendarEventCapability(accountId!).isAvailable == false
+      || !_canReplyToCalendarEvent
     ) {
       consumeState(Stream.value(Left(CalendarEventAcceptFailure())));
     } else {
@@ -1416,7 +1429,7 @@ class SingleEmailController extends BaseController
       || _displayingEventBlobId == null
       || accountId == null
       || session == null
-      || session!.validateCalendarEventCapability(accountId!).isAvailable == false
+      || !_canReplyToCalendarEvent
     ) {
       consumeState(Stream.value(Left(CalendarEventRejectFailure())));
     } else {
@@ -1437,7 +1450,7 @@ class SingleEmailController extends BaseController
       || _displayingEventBlobId == null
       || accountId == null
       || session == null
-      || session!.validateCalendarEventCapability(accountId!).isAvailable == false
+      || !_canReplyToCalendarEvent
     ) {
       consumeState(Stream.value(Left(CalendarEventMaybeFailure())));
     } else {

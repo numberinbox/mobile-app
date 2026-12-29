@@ -215,6 +215,8 @@ dependencies:
   firebase_messaging: 16.2.1
 
   flutter_local_notifications: 17.2.2
+  # To read the times in calendar invites.
+  timezone: any
 
   fading_edge_scrollview: 4.1.1
 
