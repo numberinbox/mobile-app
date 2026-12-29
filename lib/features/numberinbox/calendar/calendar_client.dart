@@ -1,0 +1,304 @@
+import 'package:dio/dio.dart';
+import 'package:tmail_ui_user/main/utils/app_config.dart';
+
+const _core = 'urn:ietf:params:jmap:core';
+const _calendars = 'urn:ietf:params:jmap:calendars';
+const _parse = 'urn:ietf:params:jmap:calendars:parse';
+
+/// Only [reason] is carried: an HTTP status or the server's error type. The
+/// request, which holds the mailbox login, must never reach a log.
+class CalendarException implements Exception {
+  const CalendarException(this.reason);
+
+  final String reason;
+
+  @override
+  String toString() => 'CalendarException($reason)';
+}
+
+class CalendarEntry {
+  const CalendarEntry({
+    required this.id,
+    required this.title,
+    required this.notes,
+    required this.location,
+    required this.start,
+    required this.end,
+    required this.allDay,
+    required this.repeats,
+  });
+
+  final String id;
+  final String title;
+  final String notes;
+  final String location;
+
+  /// UTC instants. An all-day event is dates instead: midnight UTC of its first
+  /// day and of the day after its last, in every time zone.
+  final DateTime start;
+  final DateTime end;
+  final bool allDay;
+  final bool repeats;
+}
+
+/// An event read from a mail attachment.
+class CalendarInvite {
+  const CalendarInvite(this.event, this.address);
+
+  /// JSCalendar, as the server parsed it.
+  final Map<String, dynamic> event;
+
+  /// The signed-in mailbox.
+  final String address;
+
+  /// The key of [address] among [participants].
+  static String? keyOf(Object? participants, String address) {
+    if (participants is! Map) return null;
+    final mine = 'mailto:${address.toLowerCase()}';
+    for (final entry in participants.entries) {
+      final participant = entry.value;
+      if (participant is Map && '${participant['calendarAddress']}'.toLowerCase() == mine) {
+        return entry.key as String;
+      }
+    }
+    return null;
+  }
+
+  String? get myStatus {
+    final key = keyOf(event['participants'], address);
+    return key == null ? null : event['participants'][key]['participationStatus'] as String?;
+  }
+
+  /// A request from someone else that names me. Answering one that claims to be
+  /// my own would make the server send invitations to all its guests.
+  bool get canAnswer =>
+      event['uid'] is String &&
+      '${event['method']}'.toLowerCase() == 'request' &&
+      keyOf(event['participants'], address) != null &&
+      '${event['organizerCalendarAddress']}'.toLowerCase() != 'mailto:${address.toLowerCase()}';
+}
+
+/// The signed-in mailbox's calendar on the mail server, over JMAP.
+///
+/// Every method takes the `Basic` header the mailbox itself uses.
+class CalendarClient {
+  CalendarClient(this._dio, {String? baseUrl}) : _base = Uri.parse(baseUrl ?? AppConfig.jmapBaseUrl);
+
+  final Dio _dio;
+  final Uri _base;
+
+  /// Events between two UTC instants, with repeats as separate entries.
+  Future<List<CalendarEntry>> events(String authorization, {required DateTime from, required DateTime to}) async {
+    final responses = await _send(authorization, [
+      (
+        'CalendarEvent/query',
+        {
+          'filter': {'after': _local(from), 'before': _local(to)},
+          'expandRecurrences': true,
+          'timeZone': 'Etc/UTC',
+        },
+      ),
+      (
+        'CalendarEvent/get',
+        {
+          '#ids': {'resultOf': '0', 'name': 'CalendarEvent/query', 'path': '/ids'},
+          'properties': [
+            'id', 'title', 'description', 'locations', 'utcStart', 'utcEnd', 'showWithoutTime', 'baseEventId',
+          ],
+          'timeZone': 'Etc/UTC',
+        },
+      ),
+    ]);
+    return [
+      for (final event in responses.last['list'] as List) _entry((event as Map).cast()),
+    ];
+  }
+
+  /// Adds an event to the default calendar. An all-day event uses only the
+  /// dates of [start] and of [end], the day after its last.
+  Future<void> add(
+    String authorization, {
+    required String title,
+    required DateTime start,
+    required DateTime end,
+    bool allDay = false,
+    String notes = '',
+  }) async {
+    final from = allDay ? DateTime.utc(start.year, start.month, start.day) : start.toUtc();
+    final to = allDay ? DateTime.utc(end.year, end.month, end.day) : end.toUtc();
+    await _set(authorization, create: {
+      '@type': 'Event',
+      'calendarIds': {await _defaultCalendar(authorization): true},
+      'title': title,
+      if (notes.isNotEmpty) 'description': notes,
+      'start': _local(from),
+      if (!allDay) 'timeZone': 'Etc/UTC',
+      'duration': _duration(to.difference(from)),
+      if (allDay) 'showWithoutTime': true,
+    });
+  }
+
+  Future<List<CalendarInvite>> parse(String authorization, String blobId) async {
+    final session = await _session(authorization);
+    final responses = await _send(
+      authorization,
+      [('CalendarEvent/parse', {'blobIds': [blobId]})],
+      using: [_core, _calendars, _parse],
+      session: session,
+    );
+    final entries = (responses.single['parsed'] as Map?)?[blobId] as List?;
+    if (entries == null || entries.isEmpty) throw const CalendarException('notParsable');
+    return [for (final event in entries) CalendarInvite((event as Map).cast(), session.address)];
+  }
+
+  /// [status] is `accepted`, `tentative` or `declined`. The server tells the organizer.
+  Future<void> answer(String authorization, CalendarInvite invite, String status) async {
+    if (!invite.canAnswer) throw const CalendarException('notInvited');
+    final found = await _send(authorization, [
+      ('CalendarEvent/query', {'filter': {'uid': invite.event['uid']}}),
+      (
+        'CalendarEvent/get',
+        {
+          '#ids': {'resultOf': '0', 'name': 'CalendarEvent/query', 'path': '/ids'},
+          'properties': ['id', 'participants'],
+        },
+      ),
+    ]);
+    final existing = found.last['list'] as List;
+    if (existing.isNotEmpty) {
+      final event = existing.first as Map;
+      final key = CalendarInvite.keyOf(event['participants'], invite.address);
+      if (key == null) throw const CalendarException('notInvited');
+      final pointer = key.replaceAll('~', '~0').replaceAll('/', '~1');
+      await _set(authorization, update: {
+        event['id'] as String: {'participants/$pointer/participationStatus': status},
+      });
+      return;
+    }
+    final event = {
+      for (final entry in invite.event.entries)
+        // What the parser adds, which a new event may not carry.
+        if (entry.value != null && !const {'method', 'version', 'prodId'}.contains(entry.key))
+          entry.key: entry.value,
+    };
+    final participants = {
+      for (final entry in (event['participants'] as Map).entries)
+        entry.key: {...entry.value as Map},
+    };
+    participants[CalendarInvite.keyOf(participants, invite.address)]!['participationStatus'] = status;
+    await _set(authorization, create: {
+      ...event,
+      'participants': participants,
+      'calendarIds': {await _defaultCalendar(authorization): true},
+    });
+  }
+
+  Future<String> _defaultCalendar(String authorization) async {
+    final responses = await _send(authorization, [('Calendar/get', {'ids': null})]);
+    final list = (responses.single['list'] as List).cast<Map>();
+    if (list.isEmpty) throw const CalendarException('noCalendar');
+    return list.firstWhere((c) => c['isDefault'] == true, orElse: () => list.first)['id'] as String;
+  }
+
+  Future<void> _set(
+    String authorization, {
+    Map<String, Object?>? create,
+    Map<String, Object?>? update,
+  }) async {
+    final responses = await _send(authorization, [
+      (
+        'CalendarEvent/set',
+        {
+          if (create != null) 'create': {'new': create},
+          if (update != null) 'update': update,
+          'sendSchedulingMessages': true,
+        },
+      ),
+    ]);
+    final refused = (responses.single[create != null ? 'notCreated' : 'notUpdated'] as Map?)?.values;
+    if (refused != null && refused.isNotEmpty) {
+      throw CalendarException('${(refused.first as Map)['type']}');
+    }
+  }
+
+  CalendarEntry _entry(Map<String, dynamic> event) {
+    final locations = (event['locations'] as Map?)?.values;
+    return CalendarEntry(
+      id: event['id'] as String,
+      title: event['title'] as String? ?? '',
+      notes: event['description'] as String? ?? '',
+      location: locations == null || locations.isEmpty ? '' : (locations.first as Map)['name'] as String? ?? '',
+      start: DateTime.parse(event['utcStart'] as String),
+      end: DateTime.parse(event['utcEnd'] as String),
+      allDay: event['showWithoutTime'] == true,
+      repeats: event['baseEventId'] != null,
+    );
+  }
+
+  Future<({String account, String address, Uri api})> _session(String authorization) async {
+    final session = await _request(authorization, '/jmap/session');
+    final account = (session['primaryAccounts'] as Map?)?[_calendars];
+    if (account is! String) throw const CalendarException('noCalendar');
+    return (
+      account: account,
+      address: session['username'] as String,
+      // Only the path: the login goes to the configured server and no other.
+      api: _base.resolve(Uri.parse(session['apiUrl'] as String).path),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> _send(
+    String authorization,
+    List<(String, Map<String, Object?>)> calls, {
+    List<String> using = const [_core, _calendars],
+    ({String account, String address, Uri api})? session,
+  }) async {
+    final current = session ?? await _session(authorization);
+    final body = await _request(authorization, current.api.toString(), data: {
+      'using': using,
+      'methodCalls': [
+        for (var i = 0; i < calls.length; i++)
+          [calls[i].$1, {'accountId': current.account, ...calls[i].$2}, '$i'],
+      ],
+    });
+    return [
+      for (final response in body['methodResponses'] as List)
+        if (response[0] == 'error')
+          throw CalendarException('${response[1]['type']}')
+        else
+          (response[1] as Map).cast<String, dynamic>(),
+    ];
+  }
+
+  Future<Map<String, dynamic>> _request(String authorization, String path, {Object? data}) async {
+    try {
+      final response = await _dio.request<Map<String, dynamic>>(
+        _base.resolve(path).toString(),
+        data: data,
+        options: Options(
+          method: data == null ? 'GET' : 'POST',
+          headers: {'Authorization': authorization},
+          // A redirect could name another host.
+          followRedirects: false,
+          sendTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 15),
+        ),
+      );
+      return response.data!;
+    } on DioException catch (error) {
+      final status = error.response?.statusCode;
+      throw CalendarException(status == null ? 'network' : 'http $status');
+    }
+  }
+
+  static String _local(DateTime time) => time.toUtc().toIso8601String().substring(0, 19);
+
+  static String _duration(Duration length) {
+    final days = length.inDays;
+    final hours = length.inHours % 24;
+    final minutes = length.inMinutes % 60;
+    final time = '${hours > 0 ? '${hours}H' : ''}${minutes > 0 ? '${minutes}M' : ''}';
+    if (days == 0 && time.isEmpty) return 'PT0S';
+    return 'P${days > 0 ? '${days}D' : ''}${time.isEmpty ? '' : 'T$time'}';
+  }
+}
