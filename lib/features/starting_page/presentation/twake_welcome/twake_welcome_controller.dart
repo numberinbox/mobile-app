@@ -163,6 +163,11 @@ class TwakeWelcomeController extends ReloadableController {
     } on RateLimitedException {
       _error = 'Too many attempts. Try again later.';
     } catch (e) {
+      // Type only: the error can carry the request and its credentials.
+      logError(
+        'TwakeWelcomeController::verifyCode: '
+        'event=sign_in_failed | category=${e.runtimeType}',
+      );
       _error = 'Verification failed. Try again.';
     } finally {
       if (!sessionStarted) {
