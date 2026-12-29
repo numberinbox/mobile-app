@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tmail_ui_user/features/numberinbox/about_numberinbox.dart';
 
+import 'fixtures/brand_widget_test_support.dart';
+
 void main() {
   const urlLauncherChannel = MethodChannel('plugins.flutter.io/url_launcher');
   late List<String> launchedUrls;
@@ -30,7 +32,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: AboutNumberInbox()));
 
-    expect(find.text('About NumberInbox'), findsOneWidget);
+    expect(find.text('About NumberInbox Mail'), findsOneWidget);
     expect(find.text('NumberInbox'), findsNothing);
     expect(find.text('Your number.\nYour inbox.'), findsOneWidget);
     for (final copy in const [
@@ -46,10 +48,6 @@ void main() {
       expect(find.text(copy), findsOneWidget);
     }
     expect(find.text('Email, reimagined with your number.'), findsNothing);
-    final mark = tester.widget<Image>(find.byType(Image));
-    expect(mark.image, const AssetImage('assets/images/numberinbox_mark.png'));
-    expect(mark.width, 78);
-    expect(mark.height, 78);
     expect(
       find.descendant(
         of: find.bySubtype<FilledButton>(),
@@ -76,6 +74,33 @@ void main() {
       ),
     );
   });
+
+  for (final brightness in Brightness.values) {
+    testWidgets('shows the gradient Mail badge in ${brightness.name} mode', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: const AboutNumberInbox(),
+        ),
+      );
+
+      final envelope = find.byIcon(Icons.mail_outline_rounded);
+      final badge = find.ancestor(of: envelope, matching: primaryFill);
+      expect(envelope, findsOneWidget);
+      expect(badge, findsOneWidget);
+      expect(tester.getSize(badge), const Size.square(78));
+      expect(
+        tester.widget<Icon>(envelope).color,
+        NumberInboxPalette.primaryActionForeground,
+      );
+      expect(
+        find.ancestor(of: envelope, matching: find.byType(ExcludeSemantics)),
+        findsOneWidget,
+      );
+    });
+  }
 
   testWidgets(
     'website action paints the shared gradient and white foreground',
@@ -131,9 +156,8 @@ void main() {
             await tester.pumpWidget(
               MaterialApp(
                 builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(
-                    context,
-                  ).copyWith(textScaler: TextScaler.linear(scale)),
+                  data: MediaQuery.of(context)
+                      .copyWith(textScaler: TextScaler.linear(scale)),
                   child: Directionality(
                     textDirection: direction,
                     child: child!,
@@ -200,7 +224,7 @@ void main() {
     );
     await tester.tap(find.text('Open About'));
     await tester.pumpAndSettle();
-    expect(find.text('About NumberInbox'), findsOneWidget);
+    expect(find.text('About NumberInbox Mail'), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('Open About'), findsOneWidget);

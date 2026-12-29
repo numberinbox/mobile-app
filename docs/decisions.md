@@ -59,3 +59,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Claude Code session, December 26, 2026, approving the superapp plan and its test-first implementation.
 - Why: One phone number and one code should open both mail and chat, with the same number rules in both.
 - Scope: Sign-in sharing, shared phone code and dependency versions; mail screens and behaviour are otherwise unchanged.
+
+## 2026-12-29, [UI] Give Mail About its own badge
+
+- Decision: Show a white rounded envelope on the shared green-to-blue Mail action gradient and title the page “About NumberInbox Mail.”
+- Decided by: Manish Thakur, Codex chat, December 29, 2026, approving the test-first Mail About plan.
+- Why: The envelope distinguishes Mail from the NumberInbox N/@ launcher and ties Mail About to the Compose and Send palette.
+- Scope: The About screen in the superapp’s embedded Mail fork.
