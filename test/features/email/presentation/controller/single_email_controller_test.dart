@@ -1,3 +1,4 @@
+import 'package:jmap_dart_client/jmap/core/capability/default_capability.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -26,6 +27,8 @@ import 'package:mockito/annotations.dart';
 import 'package:mockito/mockito.dart';
 import 'package:model/email/attachment.dart';
 import 'package:model/email/presentation_email.dart';
+import 'package:tmail_ui_user/features/email/presentation/bindings/calendar_event_interactor_bindings.dart';
+import 'package:tmail_ui_user/features/numberinbox/calendar/stalwart_calendar_event_api.dart';
 import 'package:tmail_ui_user/features/caching/caching_manager.dart';
 import 'package:tmail_ui_user/features/delegation/presentation/bridge/active_account_source.dart';
 import 'package:tmail_ui_user/features/download/presentation/controllers/download_controller.dart';
@@ -48,7 +51,6 @@ import 'package:tmail_ui_user/features/email/domain/usecases/parse_calendar_even
 import 'package:tmail_ui_user/features/email/domain/usecases/print_email_interactor.dart';
 import 'package:tmail_ui_user/features/email/domain/usecases/store_opened_email_interactor.dart';
 import 'package:tmail_ui_user/features/email/presentation/action/email_ui_action.dart';
-import 'package:tmail_ui_user/features/email/presentation/bindings/calendar_event_interactor_bindings.dart';
 import 'package:tmail_ui_user/features/email/domain/usecases/send_receipt_to_sender_interactor.dart';
 import 'package:tmail_ui_user/features/email/presentation/controller/single_email_controller.dart';
 import 'package:tmail_ui_user/features/email/presentation/widgets/email_address_bottom_sheet_builder.dart';
@@ -211,11 +213,11 @@ void main() {
     group('accept test:', () {
       final acceptCalendarEventInteractor = MockAcceptCalendarEventInteractor();
 
-      Future<void> replyYesToCalendarEvent() async {
+      Future<void> replyYesToCalendarEvent({Session? session}) async {
         when(mailboxDashboardController.selectedEmail).thenReturn(Rxn(null));
         when(mailboxDashboardController.emailUIAction).thenReturn(Rxn(null));
         when(mailboxDashboardController.viewState).thenReturn(Rx(Right(UIState.idle)));
-        when(mailboxDashboardController.sessionCurrent).thenReturn(testSession);
+        when(mailboxDashboardController.sessionCurrent).thenReturn(session ?? testSession);
         when(mailboxDashboardController.downloadController).thenReturn(downloadController);
         when(downloadController.downloadUIAction).thenAnswer((_) => Rxn(DownloadUIAction.idle));
         Get.put<AcceptCalendarEventInteractor>(acceptCalendarEventInteractor);
@@ -246,6 +248,28 @@ void main() {
         verify(acceptCalendarEventInteractor.execute(
           DelegationFixtures.bobAccountId, {blobId}, emailId, locale.languageCode,
         )).called(1);
+      });
+
+      test('should accept on a server with the standard calendar', () async {
+        clearInteractions(acceptCalendarEventInteractor);
+        // This server binds its own calendar: stand-ins keep it from building
+        // the real one, and nothing it registers outlives the test.
+        Get.put<ParseCalendarEventInteractor>(MockParseCalendarEventInteractor());
+        Get.put<MaybeCalendarEventInteractor>(MockMaybeCalendarEventInteractor());
+        Get.put<RejectCalendarEventInteractor>(MockRejectCalendarEventInteractor());
+        Get.put<AcceptCounterCalendarEventInteractor>(MockAcceptCounterCalendarEventInteractor());
+        addTearDown(CalendarEventInteractorBindings().dispose);
+
+        await replyYesToCalendarEvent(
+          session: Session({
+            jmapCalendars: DefaultCapability(const {}),
+          }, {
+            testAccountId: Account(AccountName('data'), true, false, {
+              jmapCalendars: DefaultCapability(const {}),
+            }),
+          }, {}, UserName('data'), google, google, google, google, State('1')));
+
+        verify(acceptCalendarEventInteractor.execute(testAccountId, {blobId}, emailId, null)).called(1);
       });
     });
 

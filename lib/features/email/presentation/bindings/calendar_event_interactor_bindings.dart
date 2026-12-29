@@ -1,4 +1,5 @@
 import 'package:core/data/model/source_type/data_source_type.dart';
+import 'package:dio/dio.dart';
 import 'package:get/get.dart';
 import 'package:jmap_dart_client/http/http_client.dart';
 import 'package:tmail_ui_user/features/base/interactors_bindings.dart';
@@ -15,10 +16,18 @@ import 'package:tmail_ui_user/features/email/domain/usecases/calendar_event_coun
 import 'package:tmail_ui_user/features/email/domain/usecases/maybe_calendar_event_interactor.dart';
 import 'package:tmail_ui_user/features/email/domain/usecases/calendar_event_reject_interactor.dart';
 import 'package:tmail_ui_user/features/email/domain/usecases/parse_calendar_event_interactor.dart';
+import 'package:tmail_ui_user/features/numberinbox/calendar/calendar_client.dart';
+import 'package:tmail_ui_user/features/numberinbox/calendar/stalwart_calendar_event_api.dart';
+import 'package:tmail_ui_user/features/numberinbox/mail_login.dart';
 import 'package:tmail_ui_user/main/exceptions/thrower/cache_exception_thrower.dart';
 import 'package:tmail_ui_user/main/exceptions/thrower/remote_exception_thrower.dart';
 
 class CalendarEventInteractorBindings extends InteractorsBindings {
+
+  CalendarEventInteractorBindings({this.standardCalendar = false});
+
+  /// Whether the server has the IETF calendar instead of James's.
+  final bool standardCalendar;
 
   @override
   void bindingsDataSource() {
@@ -28,7 +37,9 @@ class CalendarEventInteractorBindings extends InteractorsBindings {
 
   @override
   void bindingsDataSourceImpl() {
-    Get.lazyPut(() => CalendarEventAPI(Get.find<HttpClient>()));
+    Get.lazyPut<CalendarEventAPI>(() => standardCalendar
+      ? StalwartCalendarEventAPI(CalendarClient(Dio()), () => mailLogin.value)
+      : CalendarEventAPI(Get.find<HttpClient>()));
     Get.lazyPut(() => CalendarEventDataSourceImpl(
       Get.find<CalendarEventAPI>(),
       Get.find<RemoteExceptionThrower>()));
