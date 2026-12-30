@@ -100,6 +100,8 @@ class CalendarInvite {
       '${event['organizerCalendarAddress']}'.toLowerCase() != 'mailto:${address.toLowerCase()}';
 }
 
+typedef _Session = ({String account, String address, Uri api});
+
 /// The signed-in mailbox's calendar on the mail server, over JMAP.
 ///
 /// Every method takes the `Basic` header the mailbox itself uses.
@@ -109,10 +111,13 @@ class CalendarClient {
   final Dio _dio;
   final Uri _base;
 
+  /// The session of the login it last served.
+  ({String login, _Session session})? _known;
+
   /// Events between two UTC instants, with repeats as separate entries.
   Future<List<CalendarEntry>> events(String authorization, {required DateTime from, required DateTime to}) async {
     final session = await _session(authorization);
-    final responses = await _send(authorization, session: session, [
+    final responses = await _send(authorization, [
       (
         'CalendarEvent/query',
         {
@@ -191,7 +196,7 @@ class CalendarClient {
   /// My answer to a meeting already in the calendar.
   Future<void> respond(String authorization, String seriesId, String status) async {
     final session = await _session(authorization);
-    final responses = await _send(authorization, session: session, [
+    final responses = await _send(authorization, [
       (
         'CalendarEvent/get',
         {
@@ -215,7 +220,6 @@ class CalendarClient {
       authorization,
       [('CalendarEvent/parse', {'blobIds': [blobId]})],
       using: [_core, _calendars, _parse],
-      session: session,
     );
     final entries = (responses.single['parsed'] as Map?)?[blobId] as List?;
     if (entries == null || entries.isEmpty) throw const CalendarException('notParsable');
@@ -355,25 +359,27 @@ class CalendarClient {
     );
   }
 
-  Future<({String account, String address, Uri api})> _session(String authorization) async {
+  Future<_Session> _session(String authorization) async {
+    if (_known case (:final login, :final session) when login == authorization) return session;
     final session = await _request(authorization, '/jmap/session');
     final account = (session['primaryAccounts'] as Map?)?[_calendars];
     if (account is! String) throw const CalendarException('noCalendar');
-    return (
+    final known = (
       account: account,
       address: session['username'] as String,
       // Only the path: the login goes to the configured server and no other.
       api: _base.resolve(Uri.parse(session['apiUrl'] as String).path),
     );
+    _known = (login: authorization, session: known);
+    return known;
   }
 
   Future<List<Map<String, dynamic>>> _send(
     String authorization,
     List<(String, Map<String, Object?>)> calls, {
     List<String> using = const [_core, _calendars],
-    ({String account, String address, Uri api})? session,
   }) async {
-    final current = session ?? await _session(authorization);
+    final current = await _session(authorization);
     final body = await _request(authorization, current.api.toString(), data: {
       'using': using,
       'methodCalls': [

@@ -196,6 +196,20 @@ void main() {
     );
   });
 
+  test('asks who a login is once', () async {
+    final (calendar, server) = client({
+      'CalendarEvent/set': (_) => {'destroyed': ['e']},
+    });
+    int sessions() => server.requests.where((r) => r.uri.path == '/jmap/session').length;
+
+    await calendar.delete(auth, 'e');
+    await calendar.delete(auth, 'e');
+    expect(sessions(), 1);
+
+    await calendar.delete('Basic other', 'e');
+    expect(sessions(), 2);
+  });
+
   test('parses the invite in an attachment', () async {
     final (calendar, server) = client({
       'CalendarEvent/query': (_) => {'ids': <String>[]},
