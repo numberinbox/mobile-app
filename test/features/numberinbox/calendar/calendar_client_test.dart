@@ -137,6 +137,29 @@ void main() {
     ));
   });
 
+  test('leaves out tasks, which share the calendar with events', () async {
+    final (calendar, server) = client({
+      'CalendarEvent/query': (_) => {'ids': ['1', '2']},
+      'CalendarEvent/get': (_) => {
+            'list': [
+              {'@type': 'Task', 'id': '1', 'title': 'Buy milk', 'due': '2027-01-05T10:00:00'},
+              {
+                '@type': 'Event',
+                'id': '2',
+                'title': 'Call',
+                'utcStart': '2027-01-05T03:00:00Z',
+                'utcEnd': '2027-01-05T04:00:00Z',
+              },
+            ],
+          },
+    });
+
+    final events = await calendar.events(auth, from: DateTime.utc(2027, 1, 1), to: DateTime.utc(2027, 2, 1));
+
+    expect(events.map((e) => e.title), ['Call']);
+    expect(server.calls.last.$2['properties'], contains('@type'));
+  });
+
   test('adds a timed event in UTC to the default calendar', () async {
     final (calendar, server) = client({
       'Calendar/get': calendars,

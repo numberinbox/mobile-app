@@ -131,7 +131,7 @@ class CalendarClient {
         {
           '#ids': {'resultOf': '0', 'name': 'CalendarEvent/query', 'path': '/ids'},
           'properties': [
-            'id', 'title', 'description', 'locations', 'utcStart', 'utcEnd', 'showWithoutTime', 'baseEventId',
+            '@type', 'id', 'title', 'description', 'locations', 'utcStart', 'utcEnd', 'showWithoutTime', 'baseEventId',
             'isOrigin', 'participants', 'organizerCalendarAddress', 'status',
           ],
           'timeZone': 'Etc/UTC',
@@ -139,7 +139,9 @@ class CalendarClient {
       ),
     ]);
     return [
-      for (final event in responses.last['list'] as List) _entry((event as Map).cast(), session.address),
+      for (final event in responses.last['list'] as List)
+        // Tasks share the calendar and have no start time.
+        if ((event as Map)['@type'] != 'Task') _entry(event.cast(), session.address),
     ];
   }
 
