@@ -31,6 +31,7 @@ class CalendarEntry {
     this.answer,
     this.hasGuests = false,
     this.cancelled = false,
+    this.reminder,
   });
 
   final String id;
@@ -57,6 +58,9 @@ class CalendarEntry {
   /// Others hear about a change or a removal.
   final bool hasGuests;
   final bool cancelled;
+
+  /// When to remind, counted from [start]: negative is before it.
+  final Duration? reminder;
 }
 
 /// An event read from a mail attachment.
@@ -132,7 +136,7 @@ class CalendarClient {
           '#ids': {'resultOf': '0', 'name': 'CalendarEvent/query', 'path': '/ids'},
           'properties': [
             '@type', 'id', 'title', 'description', 'locations', 'utcStart', 'utcEnd', 'showWithoutTime', 'baseEventId',
-            'isOrigin', 'participants', 'organizerCalendarAddress', 'status',
+            'isOrigin', 'participants', 'organizerCalendarAddress', 'status', 'alerts',
           ],
           'timeZone': 'Etc/UTC',
         },
@@ -154,6 +158,7 @@ class CalendarClient {
     required DateTime end,
     bool allDay = false,
     String notes = '',
+    Duration? reminder,
   }) async {
     final when = _when(start, end, allDay)..removeWhere((_, value) => value == null || value == false);
     await _set(authorization, create: {
@@ -161,6 +166,7 @@ class CalendarClient {
       'calendarIds': {await _defaultCalendar(authorization): true},
       'title': title,
       if (notes.isNotEmpty) 'description': notes,
+      if (reminder != null) 'alerts': _alerts(reminder),
       ...when,
     });
   }
@@ -177,6 +183,47 @@ class CalendarClient {
     };
   }
 
+  /// One reminder, in place of any others.
+  static Map<String, Object?> _alerts(Duration offset) => {
+        'reminder': {
+          '@type': 'Alert',
+          'trigger': {
+            '@type': 'OffsetTrigger',
+            'offset': '${offset.isNegative ? '-' : ''}${_duration(offset.abs())}',
+            'relativeTo': 'start',
+          },
+          'action': 'display',
+        },
+      };
+
+  /// The first reminder counted from the start. Other apps may set other kinds.
+  static Duration? _reminder(Object? alerts) {
+    if (alerts is! Map) return null;
+    for (final alert in alerts.values) {
+      final trigger = (alert as Map)['trigger'];
+      if (trigger is! Map || trigger['relativeTo'] == 'end') continue;
+      final match = _offset.firstMatch('${trigger['offset']}');
+      if (match == null) continue;
+      int part(int group) => int.parse(match[group] ?? '0');
+      final length = Duration(days: part(2) * 7 + part(3), hours: part(4), minutes: part(5), seconds: part(6));
+      return match[1] == '-' ? -length : length;
+    }
+    return null;
+  }
+
+  static final _offset = RegExp(r'^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$');
+
+  /// Ten minutes before a meeting I say I may attend.
+  static const _beforeMeetings = Duration(minutes: -10);
+
+  /// Whether answering [status] to [event] is the moment to set a reminder. Not
+  /// on a change between Yes and Maybe, so one taken off stays off.
+  static bool _remindOn(String status, Object? was, Map event) =>
+      const {'accepted', 'tentative'}.contains(status) &&
+      !const {'accepted', 'tentative'}.contains(was) &&
+      event['showWithoutTime'] != true &&
+      (event['alerts'] as Map?)?.isNotEmpty != true;
+
   /// Changes what is given and leaves the rest.
   Future<void> update(
     String authorization,
@@ -184,11 +231,13 @@ class CalendarClient {
     String? title,
     String? notes,
     ({DateTime start, DateTime end, bool allDay})? times,
+    ({Duration? offset})? reminder,
   }) async {
     final patch = {
       if (title != null) 'title': title,
       if (notes != null) 'description': notes,
       if (times != null) ..._when(times.start, times.end, times.allDay),
+      if (reminder != null) 'alerts': reminder.offset == null ? null : _alerts(reminder.offset!),
     };
     if (patch.isNotEmpty) await _set(authorization, update: {seriesId: patch});
   }
@@ -203,7 +252,7 @@ class CalendarClient {
         'CalendarEvent/get',
         {
           'ids': [seriesId],
-          'properties': ['id', 'participants', 'organizerCalendarAddress', 'isOrigin'],
+          'properties': ['id', 'participants', 'organizerCalendarAddress', 'isOrigin', 'alerts', 'showWithoutTime'],
         },
       ),
     ]);
@@ -262,7 +311,7 @@ class CalendarClient {
         'CalendarEvent/get',
         {
           '#ids': {'resultOf': '0', 'name': 'CalendarEvent/query', 'path': '/ids'},
-          'properties': ['id', 'participants', 'organizerCalendarAddress'],
+          'properties': ['id', 'participants', 'organizerCalendarAddress', 'alerts', 'showWithoutTime'],
         },
       ),
     ]);
@@ -291,7 +340,9 @@ class CalendarClient {
       for (final entry in (added['participants'] as Map).entries)
         entry.key: {...entry.value as Map},
     };
-    participants[CalendarInvite.keyOf(participants, invite.address)]!['participationStatus'] = status;
+    final mine = participants[CalendarInvite.keyOf(participants, invite.address)]!;
+    if (_remindOn(status, mine['participationStatus'], added)) added['alerts'] = _alerts(_beforeMeetings);
+    mine['participationStatus'] = status;
     await _set(authorization, create: {
       ...added,
       'participants': participants,
@@ -304,8 +355,12 @@ class CalendarClient {
     final key = CalendarInvite.keyOf(event['participants'], address);
     if (key == null) throw const CalendarException('notInvited');
     final pointer = key.replaceAll('~', '~0').replaceAll('/', '~1');
+    final was = event['participants'][key]['participationStatus'];
     await _set(authorization, update: {
-      event['id'] as String: {'participants/$pointer/participationStatus': status},
+      event['id'] as String: {
+        'participants/$pointer/participationStatus': status,
+        if (_remindOn(status, was, event)) 'alerts': _alerts(_beforeMeetings),
+      },
     });
   }
 
@@ -358,6 +413,7 @@ class CalendarClient {
       answer: mine || key == null ? null : (participants as Map)[key]['participationStatus'] as String?,
       hasGuests: participants is Map && participants.keys.any((other) => other != key),
       cancelled: event['status'] == 'cancelled',
+      reminder: _reminder(event['alerts']),
     );
   }
 

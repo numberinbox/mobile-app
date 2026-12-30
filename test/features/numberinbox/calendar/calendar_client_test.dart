@@ -160,6 +160,145 @@ void main() {
     expect(server.calls.last.$2['properties'], contains('@type'));
   });
 
+  group('reminders', () {
+    Map<String, Object?> alert(String offset, {String relativeTo = 'start'}) => {
+          '@type': 'Alert',
+          'trigger': {'@type': 'OffsetTrigger', 'offset': offset, 'relativeTo': relativeTo},
+          'action': 'display',
+        };
+    Map<String, Object?> saved(String offset) => {'reminder': alert(offset)};
+
+    Future<Duration?> read(Object? alerts) async {
+      final (calendar, server) = client({
+        'CalendarEvent/query': (_) => {'ids': ['1']},
+        'CalendarEvent/get': (_) => {
+              'list': [
+                {'id': '1', 'utcStart': '2027-01-05T03:00:00Z', 'utcEnd': '2027-01-05T04:00:00Z', 'alerts': alerts},
+              ],
+            },
+      });
+      final entry = (await calendar.events(auth, from: DateTime.utc(2027), to: DateTime.utc(2028))).single;
+      expect(server.calls.last.$2['properties'], contains('alerts'));
+      return entry.reminder;
+    }
+
+    test('are read as the time from the start', () async {
+      for (final (offset, expected) in [
+        ('-PT10M', const Duration(minutes: -10)),
+        ('PT0S', Duration.zero),
+        ('PT9H', const Duration(hours: 9)),
+        ('-P1D', const Duration(days: -1)),
+        ('-P1DT2H30M', -const Duration(days: 1, hours: 2, minutes: 30)),
+        ('-P1W', const Duration(days: -7)),
+      ]) {
+        expect(await read({'a': alert(offset)}), expected, reason: offset);
+      }
+    });
+
+    test('that cannot be shown are passed over', () async {
+      expect(await read(null), isNull);
+      expect(
+        await read({
+          'a': alert('-PT5M', relativeTo: 'end'),
+          'b': {'trigger': {'@type': 'AbsoluteTrigger', 'when': '2027-01-05T00:00:00Z'}},
+          'c': alert('nonsense'),
+        }),
+        isNull,
+      );
+      expect(await read({'a': alert('-PT5M', relativeTo: 'end'), 'b': alert('-PT30M')}), const Duration(minutes: -30));
+    });
+
+    test('are saved with a new event', () async {
+      for (final (reminder, expected) in [
+        (const Duration(minutes: -10), saved('-PT10M')),
+        (Duration.zero, saved('PT0S')),
+        (const Duration(hours: 9), saved('PT9H')),
+        (null, null),
+      ]) {
+        final (calendar, server) = client({
+          'Calendar/get': calendars,
+          'CalendarEvent/set': (_) => {'created': {'new': {'id': 'e'}}},
+        });
+        await calendar.add(auth,
+            title: 't', start: DateTime.utc(2027), end: DateTime.utc(2027, 1, 1, 1), reminder: reminder);
+        expect(server.calls.last.$2['create']['new']['alerts'], expected);
+      }
+    });
+
+    test('change or go only when asked', () async {
+      final (calendar, server) = client({
+        'CalendarEvent/set': (_) => {'updated': {'e': null}},
+      });
+      Object? patch() => server.calls.last.$2['update']['e'];
+
+      await calendar.update(auth, 'e', title: 'x');
+      expect(patch(), {'title': 'x'});
+      await calendar.update(auth, 'e', reminder: (offset: const Duration(hours: -1)));
+      expect(patch(), {'alerts': saved('-PT1H')});
+      await calendar.update(auth, 'e', reminder: (offset: null));
+      expect(patch(), {'alerts': null});
+    });
+
+    /// The patch for an answer to a meeting in the calendar.
+    Future<Map> answered(String status, {String was = 'needs-action', Object? alerts, bool allDay = false}) async {
+      final (calendar, server) = client({
+        'CalendarEvent/get': (_) => {
+              'list': [
+                {
+                  'id': 'e',
+                  'organizerCalendarAddress': 'mailto:$organizer',
+                  'alerts': alerts,
+                  'showWithoutTime': allDay,
+                  'participants': {
+                    'g': {'calendarAddress': 'mailto:$me', 'participationStatus': was},
+                  },
+                },
+              ],
+            },
+        'CalendarEvent/set': (_) => {'updated': {'e': null}},
+      });
+      await calendar.respond(auth, 'e', status);
+      expect(server.calls.first.$2['properties'], containsAll(['alerts', 'showWithoutTime']));
+      return server.calls.last.$2['update']['e'] as Map;
+    }
+
+    test('start ten minutes before a meeting I say Yes or Maybe to', () async {
+      for (final status in ['accepted', 'tentative']) {
+        expect((await answered(status))['alerts'], saved('-PT10M'));
+        expect((await answered(status, was: 'declined'))['alerts'], saved('-PT10M'));
+      }
+    });
+
+    test('are otherwise left as they are by an answer', () async {
+      expect(await answered('declined'), isNot(contains('alerts')));
+      // Taken off by me, then the answer changed.
+      expect(await answered('tentative', was: 'accepted'), isNot(contains('alerts')));
+      expect(await answered('accepted', alerts: {'a': alert('-P1D')}), isNot(contains('alerts')));
+      expect(await answered('accepted', allDay: true), isNot(contains('alerts')));
+    });
+
+    test('are set on an invitation accepted from mail', () async {
+      for (final (status, event, expected) in [
+        ('accepted', invite(), saved('-PT10M')),
+        ('declined', invite(), null),
+        ('accepted', {...invite(), 'showWithoutTime': true}, null),
+        ('accepted', {...invite(), 'alerts': {'a': alert('-PT5M')}}, {'a': alert('-PT5M')}),
+      ]) {
+        final (calendar, server) = client({
+          'CalendarEvent/parse': (_) => {
+                'parsed': {'blob': [event]},
+              },
+          'CalendarEvent/query': (_) => {'ids': <String>[]},
+          'CalendarEvent/get': (_) => {'list': <Object>[]},
+          'Calendar/get': calendars,
+          'CalendarEvent/set': (_) => {'created': {'new': {'id': 'e'}}},
+        });
+        await calendar.answer(auth, (await calendar.parse(auth, 'blob')).single, status);
+        expect(server.calls.last.$2['create']['new']['alerts'], expected, reason: status);
+      }
+    });
+  });
+
   test('adds a timed event in UTC to the default calendar', () async {
     final (calendar, server) = client({
       'Calendar/get': calendars,
