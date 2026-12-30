@@ -6,7 +6,7 @@ void main() {
   group('App name branding', () {
     test('iOS Info.plist CFBundleDisplayName matches the wordmark', () {
       final plist = File('ios/Runner/Info.plist').readAsStringSync();
-      expect(plist, contains('<key>CFBundleDisplayName</key>\n\t\t<string>NumberInbox</string>'));
+      expect(plist, contains('<key>CFBundleDisplayName</key>\n\t\t<string>NumberInbox Mail</string>'));
     });
 
     test('iOS Info.plist CFBundleName matches the wordmark', () {
@@ -26,7 +26,7 @@ void main() {
 
     test('Android app_name matches the wordmark', () {
       final strings = File('android/app/src/main/res/values/strings.xml').readAsStringSync();
-      expect(strings, contains('<string name="app_name">NumberInbox</string>'));
+      expect(strings, contains('<string name="app_name">NumberInbox Mail</string>'));
     });
 
     test('English locale app_name matches the wordmark', () {
