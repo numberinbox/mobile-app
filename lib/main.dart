@@ -1,3 +1,4 @@
+import 'package:tmail_ui_user/features/numberinbox/entry_branding.dart';
 import 'package:core/presentation/utils/selection_handles_route_observer.dart';
 import 'package:core/presentation/utils/theme_utils.dart';
 import 'package:core/utils/platform_info.dart';
@@ -82,7 +83,9 @@ class _TMailAppState extends State<TMailApp> {
           if (Get.currentRoute == AppRoutes.unknownRoutePage) {
             return AppLocalizations.of(context).page404;
           } else {
-            return AppLocalizations.of(context).page_name;
+            return EntryBranding.maybeOf(context) == null
+                ? 'NumberInbox Mail'
+                : AppLocalizations.of(context).page_name;
           }
         },
         unknownRoute: AppPages.unknownRoutePage,

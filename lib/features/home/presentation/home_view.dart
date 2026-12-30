@@ -68,6 +68,7 @@ class HomeView extends GetWidget<HomeController> {
                     children: [
                       SvgPicture.asset(
                         brand?.wordmarkAsset ?? 'assets/images/numberinbox_wordmark.svg',
+                        semanticsLabel: brand == null ? 'NumberInbox Mail' : 'NumberInbox',
                         width: 234,
                         fit: BoxFit.contain,
                       ),

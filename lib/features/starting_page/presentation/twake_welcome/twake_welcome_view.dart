@@ -60,7 +60,7 @@ class TwakeWelcomeView extends GetWidget<TwakeWelcomeController> {
                         ),
                         SvgPicture.asset(
                           brand?.wordmarkAsset ?? 'assets/images/numberinbox_wordmark.svg',
-                          semanticsLabel: 'NumberInbox',
+                          semanticsLabel: brand == null ? 'NumberInbox Mail' : 'NumberInbox',
                           width: 244,
                           height: 48,
                           fit: BoxFit.contain,

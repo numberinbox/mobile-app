@@ -129,3 +129,9 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Codex chat, approving the NumberInbox superapp rebranding plan.
 - Why: People see the suite identity from launch through sign-in and recognize the existing Mail identity inside the app.
 - Scope: The mark, wordmark, and presentation of the Send code and Verify actions.
+
+## 2026-12-29, [UI] Use the full NumberInbox Mail product name
+
+- Decision: The Mail Settings and About labels use **About NumberInbox Mail**. Standalone Mail uses **NumberInbox Mail** as its launcher label, window title and entry wordmark. The host supplies the **NumberInbox** suite identity for shared sign-in.
+- Decided by: Manish Thakur, Codex chat, approving the NumberInbox tool naming plan.
+- Scope: User-visible naming. Keep the app identifiers and notification wording.

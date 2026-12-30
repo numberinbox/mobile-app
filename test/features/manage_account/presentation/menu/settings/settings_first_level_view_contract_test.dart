@@ -53,7 +53,7 @@ class _Menu extends GetxController implements ManageAccountMenuController {
 
 void main() {
   tearDown(Get.reset);
-  testWidgets('mobile settings exposes the tappable deletion selector', (tester) async {
+  testWidgets('mobile settings exposes account deletion and the Mail About route', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
@@ -68,6 +68,18 @@ void main() {
     final finder = find.byKey(const Key('setting_delete_account'));
     await tester.ensureVisible(finder);
     expect(tester.widget<ListTile>(finder).onTap, isNotNull);
-    expect(tester.takeException(), isNull);
+    final about = find.byKey(const Key('setting_about_numberinbox'));
+      await tester.ensureVisible(about);
+      expect(
+        find.descendant(
+          of: about,
+          matching: find.text('About NumberInbox Mail'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(about);
+      await tester.pumpAndSettle();
+      expect(find.text('About NumberInbox Mail'), findsOneWidget);
+      expect(tester.takeException(), isNull);
   });
 }

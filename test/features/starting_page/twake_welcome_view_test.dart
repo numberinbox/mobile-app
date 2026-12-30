@@ -180,10 +180,10 @@ void main() {
       expect(find.byType(SvgPicture), findsOneWidget);
     });
 
-    testWidgets('renders NumberInbox branding text', (tester) async {
+    testWidgets('renders the standalone NumberInbox Mail name', (tester) async {
       await pumpScreen(tester);
       expect(find.byWidgetPredicate((widget) =>
-        widget is SvgPicture && widget.semanticsLabel == 'NumberInbox'),
+        widget is SvgPicture && widget.semanticsLabel == 'NumberInbox Mail'),
         findsOneWidget);
       expect(find.text('Email, reimagined with your number.'), findsNothing);
     });

@@ -243,7 +243,7 @@ class SettingsFirstLevelView extends GetWidget<SettingsController> {
         ListTile(
           key: const Key('setting_about_numberinbox'),
           leading: const Icon(Icons.info_outline, color: AppColor.primaryColor),
-          title: const Text('About NumberInbox'),
+          title: const Text(AboutNumberInbox.title),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const AboutNumberInbox()),
           ),

@@ -6,10 +6,12 @@ import 'package:tmail_ui_user/main/utils/app_utils.dart';
 class AboutNumberInbox extends StatelessWidget {
   const AboutNumberInbox({super.key});
 
+  static const title = 'About NumberInbox Mail';
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('About NumberInbox Mail')),
+      appBar: AppBar(title: const Text(title)),
       body: SingleChildScrollView(
         padding: const EdgeInsetsDirectional.all(24),
         child: Column(
