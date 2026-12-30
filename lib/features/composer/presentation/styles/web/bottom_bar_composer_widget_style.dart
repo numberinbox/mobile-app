@@ -1,5 +1,6 @@
 
 import 'package:core/presentation/extensions/color_extension.dart';
+import 'package:core/presentation/resources/numberinbox_palette.dart';
 import 'package:core/presentation/utils/theme_utils.dart';
 import 'package:flutter/material.dart';
 
@@ -16,7 +17,6 @@ class BottomBarComposerWidgetStyle {
 
   static const Color backgroundColor = Colors.white;
   static const Color iconColor = AppColor.steelGrayA540;
-  static const Color sendButtonBackgroundColor = AppColor.blue700;
   static const Color selectedIconColor = AppColor.m3Primary;
   static const Color disabledIconColor = AppColor.colorRichButtonComposer;
   static const Color selectedBackgroundColor = AppColor.colorSelected;
@@ -28,7 +28,7 @@ class BottomBarComposerWidgetStyle {
   static const EdgeInsetsGeometry popupItemPadding = EdgeInsetsDirectional.symmetric(horizontal: 12);
 
   static TextStyle sendButtonTextStyle = ThemeUtils.textStyleHeadingHeadingSmall().copyWith(
-    color: Colors.white,
+    color: NumberInboxPalette.primaryActionForeground,
     letterSpacing: -0.41,
   );
   static final TextStyle popupItemTextStyle = ThemeUtils.textStyleBodyBody3(

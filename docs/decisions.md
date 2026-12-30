@@ -135,3 +135,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decision: The Mail Settings and About labels use **About NumberInbox Mail**. Standalone Mail uses **NumberInbox Mail** as its launcher label, window title and entry wordmark. The host supplies the **NumberInbox** suite identity for shared sign-in.
 - Decided by: Manish Thakur, Codex chat, approving the NumberInbox tool naming plan.
 - Scope: User-visible naming. Keep the app identifiers and notification wording.
+
+## 2026-12-30, [UI] Use the Mail gradient for web Send and dark-mode Compose
+
+- Decision: The labeled Send action in the web composer and the sidebar and floating Compose actions in dark mode use the shared Mail gradient with white text and icons. This extends the button coverage in [ADR 0121](adr/0121-accessible-primary-action-gradient.md).
+- Decided by: Manish Thakur, Codex chat, approving the NumberInbox Mail button consistency plan.
+- Why: Mail users see the same primary action colors across platforms and themes.
+- Scope: Web Send and dark-mode Compose, including the collapsed floating button. Existing action behavior and layout are preserved.

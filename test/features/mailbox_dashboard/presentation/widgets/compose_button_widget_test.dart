@@ -14,21 +14,20 @@ import 'package:tmail_ui_user/main/localizations/app_localizations_delegate.dart
 import 'package:tmail_ui_user/main/localizations/localization_service.dart';
 
 void main() {
-  testWidgets('paints the shared gradient behind the light-mode sidebar button',
-      _testLightModeGradientBehindButton);
+  for (final brightness in Brightness.values) {
+    testWidgets('paints the gradient on ${brightness.name} sidebar Compose',
+        (tester) => _testGradientBehindButton(tester, brightness));
+  }
 
   testWidgets('uses the resolved horizontal padding for the default width',
       _testDefaultWidthUsesResolvedPadding);
-
-  testWidgets('keeps the design-system primary action color in dark mode',
-      _testKeepsDesignSystemColorInDarkMode);
 
   testWidgets('clamps the default width when horizontal padding is too large',
       _testClampsDefaultWidthWithOversizedPadding);
 }
 
-/// The gradient [DecoratedBox] the light-mode sidebar Compose pill is painted on.
-BoxDecoration lightGradientDecoration(WidgetTester tester) {
+/// The gradient [DecoratedBox] the sidebar Compose pill is painted on.
+BoxDecoration _gradientDecoration(WidgetTester tester) {
   final decorationFinder = find.ancestor(
     of: find.byKey(const Key(UiKeys.composeEmailPrimaryAction)),
     matching: find.byWidgetPredicate(
@@ -43,15 +42,19 @@ BoxDecoration lightGradientDecoration(WidgetTester tester) {
   throw StateError('no gradient DecoratedBox found above the Compose button');
 }
 
-Future<void> _testLightModeGradientBehindButton(WidgetTester tester) async {
+Future<void> _testGradientBehindButton(
+  WidgetTester tester,
+  Brightness brightness,
+) async {
   var composeCalls = 0;
 
   await _pumpComposeButton(
     tester,
+    brightness: brightness,
     onTapAction: () => composeCalls++,
   );
 
-  final decoration = lightGradientDecoration(tester);
+  final decoration = _gradientDecoration(tester);
   expect(
     decoration.gradient,
     NumberInboxPalette.primaryActionGradient,
@@ -92,14 +95,11 @@ Future<void> _testLightModeGradientBehindButton(WidgetTester tester) async {
     reason: 'the disabled state also stays transparent on the gradient',
   );
 
-  final hoverOverlay =
-      button.style?.overlayColor?.resolve({WidgetState.hovered});
-  expect(hoverOverlay, isNotNull);
-  expect(
-    hoverOverlay!.a,
-    greaterThan(0),
-    reason: 'a translucent state layer keeps hover and focus visible',
-  );
+  for (final state in [WidgetState.hovered, WidgetState.focused, WidgetState.pressed]) {
+    final overlay = button.style?.overlayColor?.resolve({state});
+    expect(overlay, isNotNull, reason: '$state keeps visible feedback');
+    expect(overlay!.a, inExclusiveRange(0, 1), reason: '$state stays translucent');
+  }
 
   expect(button.style?.foregroundColor?.resolve({}), NumberInboxPalette.primaryActionForeground);
   expect(button.style?.minimumSize?.resolve({}), const Size(0, 40));
@@ -144,25 +144,6 @@ Future<void> _testDefaultWidthUsesResolvedPadding(WidgetTester tester) async {
   expect(
     tester.getSize(find.byType(FilledButton)),
     const Size(ResponsiveUtils.sidebarMenuWidth - 40, 40),
-  );
-}
-
-Future<void> _testKeepsDesignSystemColorInDarkMode(
-  WidgetTester tester,
-) async {
-  await _pumpComposeButton(tester, brightness: Brightness.dark);
-
-  final buttonFinder = find.byKey(
-    const Key(UiKeys.composeEmailPrimaryAction),
-  );
-  final button = tester.widget<FilledButton>(buttonFinder);
-  final expectedStyle = LinagoraSidebarButtonStyles.primaryAction(
-    tester.element(buttonFinder),
-  );
-
-  expect(
-    button.style?.backgroundColor?.resolve({}),
-    expectedStyle.backgroundColor?.resolve({}),
   );
 }
 

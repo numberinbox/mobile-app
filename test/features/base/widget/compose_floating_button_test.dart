@@ -1,4 +1,3 @@
-import 'package:core/presentation/extensions/color_extension.dart';
 import 'package:core/presentation/resources/image_paths.dart';
 import 'package:core/presentation/resources/numberinbox_palette.dart';
 import 'package:core/presentation/utils/theme_utils.dart';
@@ -14,23 +13,26 @@ import 'package:tmail_ui_user/main/localizations/app_localizations_delegate.dart
 import 'package:tmail_ui_user/main/localizations/localization_service.dart';
 
 void main() {
-  testWidgets('light mode paints the shared primary action gradient',
-      _testLightModeUsesSharedGradient);
+  for (final brightness in Brightness.values) {
+    testWidgets('${brightness.name} Compose paints the shared gradient',
+        (tester) => _testUsesSharedGradient(tester, brightness));
 
-  testWidgets('keeps the expanded geometry and a single tap callback',
-      _testKeepsGeometryAndTap);
+    testWidgets('${brightness.name} Compose keeps its size and tap callback',
+        (tester) => _testKeepsGeometryAndTap(tester, brightness));
 
-  testWidgets('keeps the shared gradient when collapsed after scrolling',
-      _testKeepsSharedGradientWhenCollapsed);
-
-  testWidgets('keeps the prior blue in dark mode', _testDarkModeKeepsBlue);
+    testWidgets('${brightness.name} Compose keeps the gradient when collapsed',
+        (tester) => _testKeepsSharedGradientWhenCollapsed(tester, brightness));
+  }
 
   testWidgets('a color-only caller still paints its solid color',
       _testColorOnlyCallerPaintsSolidColor);
 }
 
-Future<void> _testLightModeUsesSharedGradient(WidgetTester tester) async {
-  await _pumpComposeFloatingButton(tester);
+Future<void> _testUsesSharedGradient(
+  WidgetTester tester,
+  Brightness brightness,
+) async {
+  await _pumpComposeFloatingButton(tester, brightness: brightness);
 
   final button = tester.widget<ScrollingFloatingButtonAnimated>(
     find.byType(ScrollingFloatingButtonAnimated),
@@ -60,10 +62,14 @@ Future<void> _testLightModeUsesSharedGradient(WidgetTester tester) async {
   expect(decoration.color, isNull);
 }
 
-Future<void> _testKeepsGeometryAndTap(WidgetTester tester) async {
+Future<void> _testKeepsGeometryAndTap(
+  WidgetTester tester,
+  Brightness brightness,
+) async {
   var taps = 0;
   await _pumpComposeFloatingButton(
     tester,
+    brightness: brightness,
     onTap: () => taps++,
   );
 
@@ -94,89 +100,41 @@ Future<void> _testKeepsGeometryAndTap(WidgetTester tester) async {
   expect(taps, 1);
 }
 
-Future<void> _testKeepsSharedGradientWhenCollapsed(WidgetTester tester) async {
+Future<void> _testKeepsSharedGradientWhenCollapsed(
+  WidgetTester tester,
+  Brightness brightness,
+) async {
   final scrollController = ScrollController();
   addTearDown(scrollController.dispose);
 
   await _pumpComposeFloatingButton(
     tester,
+    brightness: brightness,
     scrollController: scrollController,
-    bottom: 400,
   );
 
-  expect(
-    tester
-        .widget<ScrollingFloatingButtonAnimated>(
-          find.byType(ScrollingFloatingButtonAnimated),
-        )
-        .gradient,
-    NumberInboxPalette.primaryActionGradient,
-  );
-
-  scrollController.jumpTo(300);
+  expect(find.text('Compose'), findsOneWidget);
+  await tester.drag(find.byType(ListView), const Offset(0, -240));
   await tester.pumpAndSettle();
 
-  final collapsed = tester.widget<ScrollingFloatingButtonAnimated>(
-    find.byType(ScrollingFloatingButtonAnimated),
+  expect(find.text('Compose'), findsNothing);
+  final inkFinder = find.descendant(
+    of: find.byType(ScrollingFloatingButtonAnimated),
+    matching: find.byType(Ink),
+  );
+  final ink = tester.widget<Ink>(inkFinder);
+  expect(tester.getSize(inkFinder), const Size.square(60));
+  expect(
+    (ink.decoration! as BoxDecoration).gradient,
+    NumberInboxPalette.primaryActionGradient,
   );
   expect(
-    collapsed.gradient,
-    NumberInboxPalette.primaryActionGradient,
-    reason: 'the gradient must not change when the button collapses while '
-        'scrolling',
-  );
-}
-
-Future<void> _testDarkModeKeepsBlue(WidgetTester tester) async {
-  Get.testMode = true;
-  Get.reset();
-  Get.put(ImagePaths(), permanent: true);
-  final controller = ScrollController();
-  addTearDown(controller.dispose);
-
-  await tester.pumpWidget(
-    MaterialApp(
-      theme: ThemeData.dark(),
-      localizationsDelegates: const [
-        AppLocalizationsDelegate(),
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      supportedLocales: LocalizationService.supportedLocales,
-      home: Scaffold(
-        body: Stack(
-          children: [
-            ListView.builder(
-              controller: controller,
-              itemCount: 40,
-              itemBuilder: (_, index) => SizedBox(height: 80, child: Text('row $index')),
-            ),
-            Positioned(
-              right: 16,
-              bottom: 0,
-              child: ComposeFloatingButton(
-                scrollController: controller,
-              ),
-            ),
-          ],
-        ),
-      ),
+    tester.widget<SvgPicture>(find.byType(SvgPicture)).colorFilter,
+    const ColorFilter.mode(
+      NumberInboxPalette.primaryActionForeground,
+      BlendMode.srcIn,
     ),
   );
-  await tester.pump();
-
-  final button = tester.widget<ScrollingFloatingButtonAnimated>(
-    find.byType(ScrollingFloatingButtonAnimated),
-  );
-  expect(
-    button.color,
-    AppColor.blue700,
-    reason: 'the dark-theme floating button keeps its existing blue; the brand '
-        'gradient is a light-mode change only',
-  );
-  expect(button.color, isNot(AppColor.colorComposeButton));
-  expect(button.gradient, isNull);
 }
 
 Future<void> _testColorOnlyCallerPaintsSolidColor(WidgetTester tester) async {
@@ -223,7 +181,7 @@ Future<void> _pumpComposeFloatingButton(
   WidgetTester tester, {
   VoidCallback? onTap,
   ScrollController? scrollController,
-  double bottom = 0,
+  Brightness brightness = Brightness.light,
 }) async {
   Get.testMode = true;
   Get.reset();
@@ -236,7 +194,7 @@ Future<void> _pumpComposeFloatingButton(
   await tester.pumpWidget(
     MaterialApp(
       builder: (context, child) => Theme(
-        data: ThemeUtils.buildAppTheme(context),
+        data: ThemeUtils.buildAppTheme(context).copyWith(brightness: brightness),
         child: child!,
       ),
       localizationsDelegates: const [
@@ -256,7 +214,7 @@ Future<void> _pumpComposeFloatingButton(
             ),
             Positioned(
               right: 16,
-              bottom: bottom,
+              bottom: 0,
               child: ComposeFloatingButton(
                 scrollController: controller,
                 onTap: onTap,

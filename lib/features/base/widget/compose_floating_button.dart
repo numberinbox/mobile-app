@@ -1,5 +1,4 @@
 
-import 'package:core/presentation/extensions/color_extension.dart';
 import 'package:core/presentation/resources/image_paths.dart';
 import 'package:core/presentation/resources/numberinbox_palette.dart';
 import 'package:core/presentation/utils/style_utils.dart';
@@ -52,15 +51,8 @@ class ComposeFloatingButton extends StatelessWidget {
         ),
         onPress: onTap,
         scrollController: scrollController,
-        // Light mode paints the shared brand gradient; dark mode keeps the
-        // prior blue so the existing dark-theme design is unchanged. The
-        // gradient and color must not both be set on the decoration.
-        gradient: Theme.of(context).brightness == Brightness.dark
-            ? null
-            : NumberInboxPalette.primaryActionGradient,
-        color: Theme.of(context).brightness == Brightness.dark
-            ? AppColor.blue700
-            : null,
+        gradient: NumberInboxPalette.primaryActionGradient,
+        color: null,
         width: 154,
         height: 60,
         animateIcon: false

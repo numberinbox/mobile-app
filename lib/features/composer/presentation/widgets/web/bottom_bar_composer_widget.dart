@@ -1,6 +1,7 @@
 import 'package:core/presentation/extensions/color_extension.dart';
 import 'package:core/presentation/extensions/composer_toolbar_button_style.dart';
 import 'package:core/presentation/resources/image_paths.dart';
+import 'package:core/presentation/resources/numberinbox_palette.dart';
 import 'package:core/presentation/views/button/tmail_button_widget.dart';
 import 'package:core/utils/platform_info.dart';
 import 'package:custom_pop_up_menu/custom_pop_up_menu.dart';
@@ -277,7 +278,8 @@ class BottomBarComposerWidget extends StatelessWidget {
             iconSize: BottomBarComposerWidgetStyle.iconSize,
             iconSpace: BottomBarComposerWidgetStyle.sendButtonIconSpace,
             textStyle: BottomBarComposerWidgetStyle.sendButtonTextStyle,
-            backgroundColor: BottomBarComposerWidgetStyle.sendButtonBackgroundColor,
+            backgroundGradient: NumberInboxPalette.primaryActionGradient,
+            iconColor: NumberInboxPalette.primaryActionForeground,
             borderRadius: BottomBarComposerWidgetStyle.sendButtonRadius,
             onTapActionCallback: sendMessageAction,
           )

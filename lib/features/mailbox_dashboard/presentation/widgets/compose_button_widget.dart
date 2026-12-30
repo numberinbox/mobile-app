@@ -26,7 +26,6 @@ class ComposeButtonWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final primaryActionStyle = LinagoraSidebarButtonStyles.primaryAction(context);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final resolvedPadding = padding ?? const EdgeInsetsDirectional.only(
       start: 16,
       end: 16,
@@ -38,26 +37,6 @@ class ComposeButtonWidget extends StatelessWidget {
         .horizontal;
     final defaultWidth = ResponsiveUtils.sidebarMenuWidth - horizontalPadding;
     final resolvedWidth = width ?? (defaultWidth < 0 ? 0 : defaultWidth);
-
-    if (isDark) {
-      return LinagoraSidebarPrimaryAction(
-        label: AppLocalizations.of(context).compose,
-        onPressed: onTapAction,
-        buttonKey: const Key(UiKeys.composeEmailPrimaryAction),
-        iconSpacing: LinagoraSidebarButtonStyles.primaryActionIconSpacing,
-        outerPadding: resolvedPadding,
-        width: resolvedWidth,
-        alignment: AlignmentDirectional.centerStart,
-        style: primaryActionStyle,
-        iconWidget: SvgPicture.asset(
-          imagePaths.icPenNoBorder,
-          width: 12,
-          height: 12,
-          colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-          fit: BoxFit.contain,
-        ),
-      );
-    }
 
     final style = primaryActionStyle.copyWith(
       backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
