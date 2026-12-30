@@ -323,6 +323,12 @@ extension AppDelegate {
     private func createChatNotificationChannel(_ binaryMessenger: FlutterBinaryMessenger) {
         chatNotificationChannel = FlutterMethodChannel(name: "twake_apn", binaryMessenger: binaryMessenger)
         chatNotificationChannel?.setMethodCallHandler { [weak self] call, result in
+            // Clears what is shown and leaves what is waiting, such as calendar reminders.
+            if call.method == "removeDelivered" {
+                UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+                result(nil)
+                return
+            }
             guard call.method == "getInitialNoti" else {
                 result(FlutterMethodNotImplemented)
                 return
