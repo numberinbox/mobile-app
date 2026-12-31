@@ -16,53 +16,6 @@ class CalendarException implements Exception {
   String toString() => 'CalendarException($reason)';
 }
 
-class CalendarEntry {
-  const CalendarEntry({
-    required this.id,
-    required this.title,
-    required this.notes,
-    required this.location,
-    required this.start,
-    required this.end,
-    required this.allDay,
-    required this.repeats,
-    this.seriesId = '',
-    this.mine = false,
-    this.answer,
-    this.hasGuests = false,
-    this.cancelled = false,
-    this.reminder,
-  });
-
-  final String id;
-  final String title;
-  final String notes;
-  final String location;
-
-  /// UTC instants. An all-day event is dates instead: midnight UTC of its first
-  /// day and of the day after its last, in every time zone.
-  final DateTime start;
-  final DateTime end;
-  final bool allDay;
-  final bool repeats;
-
-  /// What a change addresses: the whole series of a repeat, else [id].
-  final String seriesId;
-
-  /// Made in this mailbox, so it can be changed here.
-  final bool mine;
-
-  /// My answer, when I am a guest of someone else's meeting.
-  final String? answer;
-
-  /// Others hear about a change or a removal.
-  final bool hasGuests;
-  final bool cancelled;
-
-  /// When to remind, counted from [start]: negative is before it.
-  final Duration? reminder;
-}
-
 /// An event read from a mail attachment.
 class CalendarInvite {
   const CalendarInvite(this.event, this.address, {this.storedStatus});
@@ -118,103 +71,14 @@ class CalendarClient {
   /// The session of the login it last served.
   ({String login, _Session session})? _known;
 
-  /// Events between two UTC instants, with repeats as separate entries.
-  Future<List<CalendarEntry>> events(String authorization, {required DateTime from, required DateTime to}) async {
-    final session = await _session(authorization);
-    final responses = await _send(authorization, [
-      (
-        'CalendarEvent/query',
-        {
-          'filter': {'after': _local(from), 'before': _local(to)},
-          'expandRecurrences': true,
-          'timeZone': 'Etc/UTC',
-        },
-      ),
-      (
-        'CalendarEvent/get',
-        {
-          '#ids': {'resultOf': '0', 'name': 'CalendarEvent/query', 'path': '/ids'},
-          'properties': [
-            '@type', 'id', 'title', 'description', 'locations', 'utcStart', 'utcEnd', 'showWithoutTime', 'baseEventId',
-            'isOrigin', 'participants', 'organizerCalendarAddress', 'status', 'alerts',
-          ],
-          'timeZone': 'Etc/UTC',
-        },
-      ),
-    ]);
-    return [
-      for (final event in responses.last['list'] as List)
-        // Tasks share the calendar and have no start time.
-        if ((event as Map)['@type'] != 'Task') _entry(event.cast(), session.address),
-    ];
-  }
-
-  /// Adds an event to the default calendar. An all-day event uses only the
-  /// dates of [start] and of [end], the day after its last.
-  Future<void> add(
-    String authorization, {
-    required String title,
-    required DateTime start,
-    required DateTime end,
-    bool allDay = false,
-    String notes = '',
-    Duration? reminder,
-  }) async {
-    final when = _when(start, end, allDay)..removeWhere((_, value) => value == null || value == false);
-    await _set(authorization, create: {
-      '@type': 'Event',
-      'calendarIds': {await _defaultCalendar(authorization): true},
-      'title': title,
-      if (notes.isNotEmpty) 'description': notes,
-      if (reminder != null) 'alerts': _alerts(reminder),
-      ...when,
-    });
-  }
-
-  /// A timed event is kept in UTC; an all-day one by its dates alone.
-  static Map<String, Object?> _when(DateTime start, DateTime end, bool allDay) {
-    final from = allDay ? DateTime.utc(start.year, start.month, start.day) : start.toUtc();
-    final to = allDay ? DateTime.utc(end.year, end.month, end.day) : end.toUtc();
-    return {
-      'start': _local(from),
-      'timeZone': allDay ? null : 'Etc/UTC',
-      'duration': _duration(to.difference(from)),
-      'showWithoutTime': allDay,
-    };
-  }
-
-  /// One reminder, in place of any others.
-  static Map<String, Object?> _alerts(Duration offset) => {
-        'reminder': {
-          '@type': 'Alert',
-          'trigger': {
-            '@type': 'OffsetTrigger',
-            'offset': '${offset.isNegative ? '-' : ''}${_duration(offset.abs())}',
-            'relativeTo': 'start',
-          },
-          'action': 'display',
-        },
-      };
-
-  /// The first reminder counted from the start. Other apps may set other kinds.
-  static Duration? _reminder(Object? alerts) {
-    if (alerts is! Map) return null;
-    for (final alert in alerts.values) {
-      final trigger = (alert as Map)['trigger'];
-      if (trigger is! Map || trigger['relativeTo'] == 'end') continue;
-      final match = _offset.firstMatch('${trigger['offset']}');
-      if (match == null) continue;
-      int part(int group) => int.parse(match[group] ?? '0');
-      final length = Duration(days: part(2) * 7 + part(3), hours: part(4), minutes: part(5), seconds: part(6));
-      return match[1] == '-' ? -length : length;
-    }
-    return null;
-  }
-
-  static final _offset = RegExp(r'^([+-])?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$');
-
-  /// Ten minutes before a meeting I say I may attend.
-  static const _beforeMeetings = Duration(minutes: -10);
+  /// Ten minutes before a meeting I say I may attend, in place of any reminder.
+  static const _beforeMeetings = {
+    'reminder': {
+      '@type': 'Alert',
+      'trigger': {'@type': 'OffsetTrigger', 'offset': '-PT10M', 'relativeTo': 'start'},
+      'action': 'display',
+    },
+  };
 
   /// Whether answering [status] to [event] is the moment to set a reminder. Not
   /// on a change between Yes and Maybe, so one taken off stays off.
@@ -224,30 +88,10 @@ class CalendarClient {
       event['showWithoutTime'] != true &&
       (event['alerts'] as Map?)?.isNotEmpty != true;
 
-  /// Changes what is given and leaves the rest.
-  Future<void> update(
-    String authorization,
-    String seriesId, {
-    String? title,
-    String? notes,
-    ({DateTime start, DateTime end, bool allDay})? times,
-    ({Duration? offset})? reminder,
-  }) async {
-    final patch = {
-      if (title != null) 'title': title,
-      if (notes != null) 'description': notes,
-      if (times != null) ..._when(times.start, times.end, times.allDay),
-      if (reminder != null) 'alerts': reminder.offset == null ? null : _alerts(reminder.offset!),
-    };
-    if (patch.isNotEmpty) await _set(authorization, update: {seriesId: patch});
-  }
-
-  Future<void> delete(String authorization, String seriesId) => _set(authorization, destroy: [seriesId]);
-
   /// My answer to a meeting already in the calendar.
   Future<void> respond(String authorization, String seriesId, String status) async {
     final session = await _session(authorization);
-    final responses = await _send(authorization, [
+    final responses = await send(authorization, [
       (
         'CalendarEvent/get',
         {
@@ -267,7 +111,7 @@ class CalendarClient {
 
   Future<List<CalendarInvite>> parse(String authorization, String blobId) async {
     final session = await _session(authorization);
-    final responses = await _send(
+    final responses = await send(
       authorization,
       [('CalendarEvent/parse', {'blobIds': [blobId]})],
       using: [_core, _calendars, _parse],
@@ -305,7 +149,7 @@ class CalendarClient {
 
   /// The calendar's event for [invite], if it has one.
   Future<Map?> _stored(String authorization, CalendarInvite invite) async {
-    final found = await _send(authorization, [
+    final found = await send(authorization, [
       ('CalendarEvent/query', {'filter': {'uid': invite.event['uid']}}),
       (
         'CalendarEvent/get',
@@ -341,7 +185,7 @@ class CalendarClient {
         entry.key: {...entry.value as Map},
     };
     final mine = participants[CalendarInvite.keyOf(participants, invite.address)]!;
-    if (_remindOn(status, mine['participationStatus'], added)) added['alerts'] = _alerts(_beforeMeetings);
+    if (_remindOn(status, mine['participationStatus'], added)) added['alerts'] = _beforeMeetings;
     mine['participationStatus'] = status;
     await _set(authorization, create: {
       ...added,
@@ -359,13 +203,13 @@ class CalendarClient {
     await _set(authorization, update: {
       event['id'] as String: {
         'participants/$pointer/participationStatus': status,
-        if (_remindOn(status, was, event)) 'alerts': _alerts(_beforeMeetings),
+        if (_remindOn(status, was, event)) 'alerts': _beforeMeetings,
       },
     });
   }
 
   Future<String> _defaultCalendar(String authorization) async {
-    final responses = await _send(authorization, [('Calendar/get', {'ids': null})]);
+    final responses = await send(authorization, [('Calendar/get', {'ids': null})]);
     final list = (responses.single['list'] as List).cast<Map>();
     if (list.isEmpty) throw const CalendarException('noCalendar');
     return list.firstWhere((c) => c['isDefault'] == true, orElse: () => list.first)['id'] as String;
@@ -375,46 +219,21 @@ class CalendarClient {
     String authorization, {
     Map<String, Object?>? create,
     Map<String, Object?>? update,
-    List<String>? destroy,
   }) async {
-    final responses = await _send(authorization, [
+    final responses = await send(authorization, [
       (
         'CalendarEvent/set',
         {
           if (create != null) 'create': {'new': create},
           if (update != null) 'update': update,
-          if (destroy != null) 'destroy': destroy,
           'sendSchedulingMessages': true,
         },
       ),
     ]);
-    for (final refused in ['notCreated', 'notUpdated', 'notDestroyed']) {
+    for (final refused in ['notCreated', 'notUpdated']) {
       final errors = (responses.single[refused] as Map?)?.values;
       if (errors != null && errors.isNotEmpty) throw CalendarException('${(errors.first as Map)['type']}');
     }
-  }
-
-  CalendarEntry _entry(Map<String, dynamic> event, String address) {
-    final locations = (event['locations'] as Map?)?.values;
-    final participants = event['participants'];
-    final mine = event['isOrigin'] == true;
-    final key = CalendarInvite.keyOf(participants, address);
-    return CalendarEntry(
-      id: event['id'] as String,
-      title: event['title'] as String? ?? '',
-      notes: event['description'] as String? ?? '',
-      location: locations == null || locations.isEmpty ? '' : (locations.first as Map)['name'] as String? ?? '',
-      start: DateTime.parse(event['utcStart'] as String),
-      end: DateTime.parse(event['utcEnd'] as String),
-      allDay: event['showWithoutTime'] == true,
-      repeats: event['baseEventId'] != null,
-      seriesId: event['baseEventId'] as String? ?? event['id'] as String,
-      mine: mine,
-      answer: mine || key == null ? null : (participants as Map)[key]['participationStatus'] as String?,
-      hasGuests: participants is Map && participants.keys.any((other) => other != key),
-      cancelled: event['status'] == 'cancelled',
-      reminder: _reminder(event['alerts']),
-    );
   }
 
   Future<_Session> _session(String authorization) async {
@@ -432,7 +251,11 @@ class CalendarClient {
     return known;
   }
 
-  Future<List<Map<String, dynamic>>> _send(
+  /// The signed-in mailbox.
+  Future<String> address(String authorization) async => (await _session(authorization)).address;
+
+  /// Method calls to the calendar; their results in order.
+  Future<List<Map<String, dynamic>>> send(
     String authorization,
     List<(String, Map<String, Object?>)> calls, {
     List<String> using = const [_core, _calendars],
@@ -473,16 +296,5 @@ class CalendarClient {
       final status = error.response?.statusCode;
       throw CalendarException(status == null ? 'network' : 'http $status');
     }
-  }
-
-  static String _local(DateTime time) => time.toUtc().toIso8601String().substring(0, 19);
-
-  static String _duration(Duration length) {
-    final days = length.inDays;
-    final hours = length.inHours % 24;
-    final minutes = length.inMinutes % 60;
-    final time = '${hours > 0 ? '${hours}H' : ''}${minutes > 0 ? '${minutes}M' : ''}';
-    if (days == 0 && time.isEmpty) return 'PT0S';
-    return 'P${days > 0 ? '${days}D' : ''}${time.isEmpty ? '' : 'T$time'}';
   }
 }
