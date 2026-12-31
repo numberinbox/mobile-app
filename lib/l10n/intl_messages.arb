@@ -3928,6 +3928,12 @@
     "placeholders_order": [],
     "placeholders": {}
   },
+  "makeTask": "Make a task",
+  "@makeTask": {
+    "type": "text",
+    "placeholders_order": [],
+    "placeholders": {}
+  },
   "downloadMessageAsEMLFailed": "Download message as EML failed",
   "@downloadMessageAsEMLFailed": {
     "type": "text",

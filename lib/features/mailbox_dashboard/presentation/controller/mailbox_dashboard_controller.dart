@@ -2663,6 +2663,10 @@ class MailboxDashBoardController extends ReloadableController
     }
   }
 
+  /// Shows the email a task was made from, the way a tapped notification does.
+  void openLinkedEmail(EmailId emailId) =>
+      unawaited(_handleNotificationMessageFromEmailId(emailId));
+
   Future<void> _handleNotificationMessageFromEmailId(
     EmailId emailId, {
     AccountId? notificationAccountId,

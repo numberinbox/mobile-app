@@ -20,6 +20,7 @@ import 'package:tmail_ui_user/features/email/domain/usecases/print_email_interac
 import 'package:tmail_ui_user/features/email/presentation/utils/email_action_reactor/email_action_reactor.dart';
 import 'package:tmail_ui_user/features/labels/presentation/widgets/label_item_context_menu.dart';
 import 'package:tmail_ui_user/features/manage_account/domain/usecases/create_new_email_rule_filter_interactor.dart';
+import 'package:tmail_ui_user/features/numberinbox/task_link.dart';
 import 'package:tmail_ui_user/main/localizations/app_localizations_delegate.dart';
 import 'package:tmail_ui_user/main/localizations/localization_service.dart';
 
@@ -57,6 +58,31 @@ void main() {
     testWidgets(
       'should not run handleEmailAction when a label is picked from the hover submenu',
       verifySubmenuLabelDoesNotRunAction,
+      variant: desktop,
+    );
+  });
+
+  group('EmailActionReactor.handleMoreEmailAction « Make a task »', () {
+    testWidgets(
+      'should list it when a host app makes tasks',
+      (tester) async {
+        hostMakeTask = (_, __) {};
+        addTearDown(() => hostMakeTask = null);
+
+        await openMoreMenu(tester, handled: []);
+
+        expect(menuItemKey(EmailActionType.makeTask), findsWidgets);
+      },
+      variant: desktop,
+    );
+    testWidgets(
+      'should not list it in mail alone',
+      (tester) async {
+        await openMoreMenu(tester, handled: []);
+
+        expect(menuItemKey(EmailActionType.markAsUnread), findsWidgets);
+        expect(menuItemKey(EmailActionType.makeTask), findsNothing);
+      },
       variant: desktop,
     );
   });

@@ -174,6 +174,8 @@ extension EmailActionTypeExtension on EmailActionType {
         return imagePaths.icDownloadAttachment;
       case EmailActionType.editAsNewEmail:
         return imagePaths.icEdit;
+      case EmailActionType.makeTask:
+        return imagePaths.icCheck;
       case EmailActionType.openInNewTab:
         return imagePaths.icOpenInNewTab;
       case EmailActionType.printAll:
@@ -222,6 +224,8 @@ extension EmailActionTypeExtension on EmailActionType {
         return appLocalizations.downloadMessageAsEML;
       case EmailActionType.editAsNewEmail:
         return appLocalizations.editAsNewEmail;
+      case EmailActionType.makeTask:
+        return appLocalizations.makeTask;
       case EmailActionType.openInNewTab:
         return appLocalizations.openInNewTab;
       case EmailActionType.printAll:

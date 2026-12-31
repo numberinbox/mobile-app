@@ -32,6 +32,7 @@ enum EmailActionType {
   archiveMessage(2),
   printAll(4),
   downloadMessageAsEML(4),
+  makeTask(4),
   restoreComposerFromPersistentCache();
 
   /// Add category to group email action

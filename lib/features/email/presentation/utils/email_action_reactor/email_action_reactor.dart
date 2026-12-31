@@ -30,6 +30,7 @@ import 'package:model/extensions/list_email_address_extension.dart';
 import 'package:model/extensions/presentation_email_extension.dart';
 import 'package:model/extensions/presentation_mailbox_extension.dart';
 import 'package:model/mailbox/presentation_mailbox.dart';
+import 'package:tmail_ui_user/features/numberinbox/task_link.dart';
 import 'package:tmail_ui_user/features/base/mixin/message_dialog_action_manager.dart';
 import 'package:tmail_ui_user/features/base/widget/context_menu/context_menu_item_action.dart';
 import 'package:tmail_ui_user/features/base/widget/popup_menu/popup_menu_action_group_widget.dart';
@@ -565,6 +566,9 @@ class EmailActionReactor with LabelSubMenuMixin, ActiveAccountReader {
       if (PlatformInfo.isWeb && PlatformInfo.isCanvasKit)
         EmailActionType.downloadMessageAsEML,
       EmailActionType.editAsNewEmail,
+      // A task's link is looked up in my own account.
+      if (hostMakeTask != null && shownAccountCapabilities.canCreateFilter)
+        EmailActionType.makeTask,
     ];
 
     if (position == null) {

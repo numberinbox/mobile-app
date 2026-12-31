@@ -21,6 +21,7 @@ import 'package:jmap_dart_client/jmap/mdn/disposition.dart';
 import 'package:jmap_dart_client/jmap/mdn/mdn.dart';
 import 'package:model/error_type_handler/unknown_uri_exception.dart';
 import 'package:model/model.dart';
+import 'package:tmail_ui_user/features/numberinbox/task_link.dart';
 import 'package:tmail_ui_user/features/numberinbox/calendar/stalwart_calendar_event_api.dart';
 import 'package:tmail_ui_user/features/base/base_controller.dart';
 import 'package:tmail_ui_user/features/base/mixin/app_loader_mixin.dart';
@@ -944,6 +945,9 @@ class SingleEmailController extends BaseController
         break;
       case EmailActionType.editAsNewEmail:
         _editAsNewEmail(presentationEmail);
+        break;
+      case EmailActionType.makeTask:
+        makeTaskFrom(presentationEmail);
         break;
       case EmailActionType.reply:
         _replyEmail(presentationEmail);

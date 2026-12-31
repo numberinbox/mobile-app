@@ -4086,6 +4086,13 @@ class AppLocalizations {
     );
   }
 
+  String get makeTask {
+    return Intl.message(
+      'Make a task',
+      name: 'makeTask',
+    );
+  }
+
   String get downloadMessageAsEMLFailed {
     return Intl.message(
       'Download message as EML failed',
