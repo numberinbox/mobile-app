@@ -2755,7 +2755,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "قريبًا لن تتمكن من إرسال بريد إلكتروني إلى Tmail. يرجى تنظيف مساحة التخزين الخاصة بك أو ترقية مساحة التخزين الخاصة بك للحصول على الميزات الكاملة في Tmail.",
+  "quotaWarningBannerMessage": "قريبًا لن تتمكن من إرسال بريد إلكتروني إلى NumberInbox Mail. يرجى تنظيف مساحة التخزين الخاصة بك أو ترقية مساحة التخزين الخاصة بك للحصول على الميزات الكاملة في NumberInbox Mail.",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],
@@ -2853,7 +2853,7 @@
       "maxSize": {}
     }
   },
-  "quotaErrorBannerMessage": "قريبًا لن تتمكن من إرسال بريد إلكتروني إلى Tmail. يرجى تنظيف مساحة التخزين الخاصة بك أو ترقية مساحة التخزين الخاصة بك للحصول على الميزات الكاملة في Tmail.",
+  "quotaErrorBannerMessage": "قريبًا لن تتمكن من إرسال بريد إلكتروني إلى NumberInbox Mail. يرجى تنظيف مساحة التخزين الخاصة بك أو ترقية مساحة التخزين الخاصة بك للحصول على الميزات الكاملة في NumberInbox Mail.",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],

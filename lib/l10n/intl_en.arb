@@ -3143,13 +3143,13 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "Soon you won't be able to email in Tmail. Please clean your storage or upgrade your storage to get full features in Tmail.",
+  "quotaWarningBannerMessage": "Soon you won't be able to email in NumberInbox Mail. Please clean your storage or upgrade your storage to get full features in NumberInbox Mail.",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaErrorBannerMessage": "Soon you won't be able to email in Tmail. Please clean your storage or upgrade your storage to get full features in Tmail.",
+  "quotaErrorBannerMessage": "Soon you won't be able to email in NumberInbox Mail. Please clean your storage or upgrade your storage to get full features in NumberInbox Mail.",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],

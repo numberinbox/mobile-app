@@ -142,3 +142,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Codex chat, approving the NumberInbox Mail button consistency plan.
 - Why: Mail users see the same primary action colors across platforms and themes.
 - Scope: Web Send and dark-mode Compose, including the collapsed floating button. Existing action behavior and layout are preserved.
+
+## 2026-12-30, [UI] Use the Mail name throughout the web entry
+
+- Decision: The web title, install banner and app manifest display NumberInbox Mail. The install banner reuses the existing NumberInbox icon, and the storage quota copy uses the Mail product name.
+- Decided by: Manish Thakur, Codex chat, requesting a cosmetic consistency audit across NumberInbox.
+- Why: Match the name already shown by the standalone mobile app.
+- Scope: Web entry labels, install artwork and translated quota copy. Retain protocol names, identifiers and attribution.

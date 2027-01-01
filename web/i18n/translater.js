@@ -1,7 +1,7 @@
 const i18n = {};
 const languageDefault = 'en';
 const defaultEngText = {
-  title: 'Download NumberInbox application',
+  title: 'Download NumberInbox Mail application',
   description: 'Email, reimagined with your number.',
   open: 'Open'
 };

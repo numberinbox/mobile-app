@@ -3915,7 +3915,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "Bald werden Sie keine E-Mails mehr in Tmail senden können. Bitte bereinigen Sie Ihren Speicher oder erweitern Sie ihn, um alle Funktionen in Tmail weiterhin nutzen zu können.",
+  "quotaWarningBannerMessage": "Bald werden Sie keine E-Mails mehr in NumberInbox Mail senden können. Bitte bereinigen Sie Ihren Speicher oder erweitern Sie ihn, um alle Funktionen in NumberInbox Mail weiterhin nutzen zu können.",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],
@@ -3981,7 +3981,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaErrorBannerMessage": "Bald werden Sie keine E-Mails mehr in Tmail senden können. Bitte bereinigen Sie Ihren Speicher oder erweitern Sie ihn, um alle Funktionen von Tmail nutzen zu können.",
+  "quotaErrorBannerMessage": "Bald werden Sie keine E-Mails mehr in NumberInbox Mail senden können. Bitte bereinigen Sie Ihren Speicher oder erweitern Sie ihn, um alle Funktionen von NumberInbox Mail nutzen zu können.",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],

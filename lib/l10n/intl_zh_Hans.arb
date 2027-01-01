@@ -3813,13 +3813,13 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "很快您就无法通过 Tmail 发送电子邮件。请清理您的存储空间或升级您的存储空间以获得 Tmail 的完整功能。",
+  "quotaWarningBannerMessage": "很快您就无法通过 NumberInbox Mail 发送电子邮件。请清理您的存储空间或升级您的存储空间以获得 NumberInbox Mail 的完整功能。",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaErrorBannerMessage": "很快您就无法通过 Tmail 发送电子邮件。请清理您的存储空间或升级您的存储空间以获得 Tmail 的完整功能。",
+  "quotaErrorBannerMessage": "很快您就无法通过 NumberInbox Mail 发送电子邮件。请清理您的存储空间或升级您的存储空间以获得 NumberInbox Mail 的完整功能。",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],

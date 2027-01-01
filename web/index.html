@@ -16,20 +16,20 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="NumberInbox">
+  <meta name="description" content="NumberInbox Mail">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="NumberInbox">
+  <meta name="apple-mobile-web-app-title" content="NumberInbox Mail">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
-  <title>NumberInbox</title>
+  <title>NumberInbox Mail</title>
   <link rel="manifest" href="manifest.json">
   <link rel="stylesheet" type="text/css" href="splash/style.css">
   <link rel="stylesheet" type="text/css" href="worker_service/style.css">
@@ -48,9 +48,9 @@
   <script src="splash/splash.js"></script>
 </head>
 <body>
-    <div id="splash-brand" class="splash-brand" aria-label="NumberInbox loading">
+    <div id="splash-brand" class="splash-brand" aria-label="NumberInbox Mail loading">
       <img src="splash/img/numberinbox-mark.png" alt="" class="splash-mark">
-      <img src="splash/img/numberinbox-wordmark.png" alt="NumberInbox" class="splash-wordmark">
+      <img src="splash/img/numberinbox-wordmark.png" alt="NumberInbox Mail" class="splash-wordmark">
     </div>
 
     <div class="smart-banner">
@@ -62,11 +62,7 @@
             </picture>
         </button>
         <div class="banner-content">
-            <picture class="twake-mail-icon">
-                <source srcset="worker_service/img/tmail-1x.png 1x, worker_service/img/tmail-2x.png 2x, worker_service/img/tmail-3x.png 3x, worker_service/img/tmail-4x.png 4x" media="(prefers-color-scheme: light)">
-                <source srcset="worker_service/img/tmail-1x.png 1x, worker_service/img/tmail-2x.png 2x, worker_service/img/tmail-3x.png 3x, worker_service/img/tmail-4x.png 4x" media="(prefers-color-scheme: dark)">
-                <img aria-hidden="true" src="worker_service/img/tmail-1x.png" alt="">
-            </picture>
+            <img class="twake-mail-icon" aria-hidden="true" src="icons/Icon-192.png" width="32" height="32" alt="">
             <span>
                 <div class="banner-title" id="banner-title-id"></div>
                 <div class="banner-description" id="banner-description-id"></div>

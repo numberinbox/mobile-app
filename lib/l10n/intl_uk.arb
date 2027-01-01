@@ -3223,13 +3223,13 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "Незабаром ви не зможете надсилати електронні листи в Tmail. Будь ласка, очистіть своє сховище або оновіть його, щоб отримати доступ до всіх функцій Tmail.",
+  "quotaWarningBannerMessage": "Незабаром ви не зможете надсилати електронні листи в NumberInbox Mail. Будь ласка, очистіть своє сховище або оновіть його, щоб отримати доступ до всіх функцій NumberInbox Mail.",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaErrorBannerMessage": "Незабаром ви не зможете надсилати електронні листи в Tmail. Будь ласка, очистіть своє сховище або оновіть його, щоб отримати доступ до всіх функцій Tmail.",
+  "quotaErrorBannerMessage": "Незабаром ви не зможете надсилати електронні листи в NumberInbox Mail. Будь ласка, очистіть своє сховище або оновіть його, щоб отримати доступ до всіх функцій NumberInbox Mail.",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],

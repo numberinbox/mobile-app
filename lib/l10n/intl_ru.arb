@@ -2972,7 +2972,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "Скоро вы не сможете писать письма в Tmail. Пожалуйста, очистите хранилище или обновите план, чтобы получить все возможности Tmail.",
+  "quotaWarningBannerMessage": "Скоро вы не сможете писать письма в NumberInbox Mail. Пожалуйста, очистите хранилище или обновите план, чтобы получить все возможности NumberInbox Mail.",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],
@@ -3066,7 +3066,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaErrorBannerMessage": "Скоро вы не сможете писать письма в Tmail. Пожалуйста, очистите хранилище или обновите план, чтобы получить все возможности Tmail.",
+  "quotaErrorBannerMessage": "Скоро вы не сможете писать письма в NumberInbox Mail. Пожалуйста, очистите хранилище или обновите план, чтобы получить все возможности NumberInbox Mail.",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],

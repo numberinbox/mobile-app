@@ -3139,13 +3139,13 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "Em breve, você não poderá enviar e-mails no Tmail. Limpe seu armazenamento ou faça upgrade para ter acesso a todos os recursos do Tmail.",
+  "quotaWarningBannerMessage": "Em breve, você não poderá enviar e-mails no NumberInbox Mail. Limpe seu armazenamento ou faça upgrade para ter acesso a todos os recursos do NumberInbox Mail.",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaErrorBannerMessage": "Em breve, você não poderá enviar e-mails no Tmail. Limpe seu armazenamento ou faça upgrade para ter acesso a todos os recursos do Tmail.",
+  "quotaErrorBannerMessage": "Em breve, você não poderá enviar e-mails no NumberInbox Mail. Limpe seu armazenamento ou faça upgrade para ter acesso a todos os recursos do NumberInbox Mail.",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],

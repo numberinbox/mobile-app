@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -27,6 +28,17 @@ void main() {
     test('Android app_name matches the wordmark', () {
       final strings = File('android/app/src/main/res/values/strings.xml').readAsStringSync();
       expect(strings, contains('<string name="app_name">NumberInbox Mail</string>'));
+    });
+
+    test('web title, installed name and banner use the Mail brand', () {
+      final html = File('web/index.html').readAsStringSync();
+      final manifest = jsonDecode(File('web/manifest.json').readAsStringSync())
+          as Map<String, dynamic>;
+      expect(html, contains('<title>NumberInbox Mail</title>'));
+      expect(html, contains('class="twake-mail-icon" aria-hidden="true" src="icons/Icon-192.png"'));
+      expect(html, isNot(contains('worker_service/img/tmail-')));
+      expect(manifest['name'], 'NumberInbox Mail');
+      expect(manifest['short_name'], 'NumberInbox Mail');
     });
 
     test('English locale app_name matches the wordmark', () {

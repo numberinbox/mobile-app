@@ -3187,13 +3187,13 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "Удахгүй та Tmail дээр имэйл илгээх боломжгүй болно. Tmail-ийн бүх боломжийг ашиглахын тулд хадгалах сангаа цэвэрлэх эсвэл өргөтгөнө үү.",
+  "quotaWarningBannerMessage": "Удахгүй та NumberInbox Mail дээр имэйл илгээх боломжгүй болно. NumberInbox Mail-ийн бүх боломжийг ашиглахын тулд хадгалах сангаа цэвэрлэх эсвэл өргөтгөнө үү.",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaErrorBannerMessage": "Удахгүй та Tmail дээр имэйл илгээх боломжгүй болно. Tmail-ийн бүх боломжийг ашиглахын тулд хадгалах сангаа цэвэрлэх эсвэл өргөтгөнө үү.",
+  "quotaErrorBannerMessage": "Удахгүй та NumberInbox Mail дээр имэйл илгээх боломжгүй болно. NumberInbox Mail-ийн бүх боломжийг ашиглахын тулд хадгалах сангаа цэвэрлэх эсвэл өргөтгөнө үү.",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],

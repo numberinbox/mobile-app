@@ -2858,7 +2858,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "Bạn sẽ sớm không thể gửi email bằng Tmail. Vui lòng dọn dẹp bộ nhớ của bạn hoặc nâng cấp bộ nhớ của bạn để có được đầy đủ tính năng trong Tmail.",
+  "quotaWarningBannerMessage": "Bạn sẽ sớm không thể gửi email bằng NumberInbox Mail. Vui lòng dọn dẹp bộ nhớ của bạn hoặc nâng cấp bộ nhớ của bạn để có được đầy đủ tính năng trong NumberInbox Mail.",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],
@@ -2988,7 +2988,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaErrorBannerMessage": "Bạn sẽ sớm không thể gửi email bằng Tmail. Vui lòng dọn dẹp bộ nhớ của bạn hoặc nâng cấp bộ nhớ của bạn để có được đầy đủ tính năng trong Tmail.",
+  "quotaErrorBannerMessage": "Bạn sẽ sớm không thể gửi email bằng NumberInbox Mail. Vui lòng dọn dẹp bộ nhớ của bạn hoặc nâng cấp bộ nhớ của bạn để có được đầy đủ tính năng trong NumberInbox Mail.",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],

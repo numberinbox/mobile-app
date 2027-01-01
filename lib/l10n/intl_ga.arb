@@ -1447,7 +1447,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaErrorBannerMessage": "Go gairid ní bheidh tú in ann ríomhphost a sheoladh chuig Tmail. Glan do stóráil nó uasghrádú do stóráil a fháil gnéithe iomlána i Tmail.",
+  "quotaErrorBannerMessage": "Go gairid ní bheidh tú in ann ríomhphost a sheoladh chuig NumberInbox Mail. Glan do stóráil nó uasghrádú do stóráil a fháil gnéithe iomlána i NumberInbox Mail.",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],
@@ -3777,7 +3777,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "Go gairid ní bheidh tú in ann ríomhphost a sheoladh chuig Tmail. Glan do stóráil nó uasghrádú do stóráil a fháil gnéithe iomlána i Tmail.",
+  "quotaWarningBannerMessage": "Go gairid ní bheidh tú in ann ríomhphost a sheoladh chuig NumberInbox Mail. Glan do stóráil nó uasghrádú do stóráil a fháil gnéithe iomlána i NumberInbox Mail.",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],

@@ -2177,7 +2177,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaErrorBannerMessage": "விரைவில் நீங்கள் tmail இல் மின்னஞ்சல் செய்ய முடியாது. தயவுசெய்து உங்கள் சேமிப்பிடத்தை தூய்மை செய்யுங்கள் அல்லது உங்கள் சேமிப்பிடத்தை மேம்படுத்தவும்.",
+  "quotaErrorBannerMessage": "விரைவில் நீங்கள் NumberInbox Mail இல் மின்னஞ்சல் செய்ய முடியாது. தயவுசெய்து உங்கள் சேமிப்பிடத்தை தூய்மை செய்யுங்கள் அல்லது உங்கள் சேமிப்பிடத்தை மேம்படுத்தவும்.",
   "@quotaErrorBannerMessage": {
     "type": "text",
     "placeholders_order": [],
@@ -2871,7 +2871,7 @@
     "placeholders_order": [],
     "placeholders": {}
   },
-  "quotaWarningBannerMessage": "விரைவில் நீங்கள் tmail இல் மின்னஞ்சல் செய்ய முடியாது. தயவுசெய்து உங்கள் சேமிப்பிடத்தை தூய்மை செய்யுங்கள் அல்லது உங்கள் சேமிப்பிடத்தை மேம்படுத்தவும்.",
+  "quotaWarningBannerMessage": "விரைவில் நீங்கள் NumberInbox Mail இல் மின்னஞ்சல் செய்ய முடியாது. தயவுசெய்து உங்கள் சேமிப்பிடத்தை தூய்மை செய்யுங்கள் அல்லது உங்கள் சேமிப்பிடத்தை மேம்படுத்தவும்.",
   "@quotaWarningBannerMessage": {
     "type": "text",
     "placeholders_order": [],

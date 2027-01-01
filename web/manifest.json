@@ -1,6 +1,6 @@
 {
-    "name": "NumberInbox",
-    "short_name": "NumberInbox",
+    "name": "NumberInbox Mail",
+    "short_name": "NumberInbox Mail",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
