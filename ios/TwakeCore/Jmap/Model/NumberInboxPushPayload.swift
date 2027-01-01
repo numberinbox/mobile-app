@@ -4,6 +4,15 @@ import Foundation
 /// it is never accepted from this untrusted push payload.
 struct NumberInboxPushPayload {
 
+    /// True for a chat notification, which chat clears once everything is read.
+    static func isChat(_ userInfo: [AnyHashable: Any]) -> Bool {
+        if userInfo["room_id"] != nil { return true }
+        // Made by the app: chat's data is in the notification library's payload.
+        guard let payload = userInfo["payload"] as? String,
+              let data = try? JSONSerialization.jsonObject(with: Data(payload.utf8)) as? [String: Any] else { return false }
+        return data["room_id"] is String
+    }
+
     static func notificationInteraction(actionId: String, userInfo: [AnyHashable: Any]) -> [String: Any]? {
         guard actionId.isEmpty,
               userInfo["niVersion"] as? Int == 1,

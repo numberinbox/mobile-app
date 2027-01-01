@@ -267,6 +267,16 @@ extension AppDelegate {
         }
     }
 
+    static func removeShownChatNotifications() {
+        let center = UNUserNotificationCenter.current()
+        center.getDeliveredNotifications { notifications in
+            let ids = notifications
+                .filter { NumberInboxPushPayload.isChat($0.request.content.userInfo) }
+                .map { $0.request.identifier }
+            if !ids.isEmpty { center.removeDeliveredNotifications(withIdentifiers: ids) }
+        }
+    }
+
     private func updateAppBadger(newBadgeCount: Int) {
         TwakeLogger.shared.log(message: "AppDelegate::updateAppBadger::newBadgeCount: \(newBadgeCount)")
         if #available(iOS 16.0, *) {
@@ -323,9 +333,9 @@ extension AppDelegate {
     private func createChatNotificationChannel(_ binaryMessenger: FlutterBinaryMessenger) {
         chatNotificationChannel = FlutterMethodChannel(name: "twake_apn", binaryMessenger: binaryMessenger)
         chatNotificationChannel?.setMethodCallHandler { [weak self] call, result in
-            // Clears what is shown and leaves what is waiting, such as calendar reminders.
+            // Clears chat's shown notifications and leaves the rest: mail, calendar reminders.
             if call.method == "removeDelivered" {
-                UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+                AppDelegate.removeShownChatNotifications()
                 result(nil)
                 return
             }
