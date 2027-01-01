@@ -23,3 +23,9 @@ Accepted. This is a deliberate divergence from upstream, which ships Sentry swit
 - The DSN is public inside the app and in this repository. It only accepts events; it cannot read them. Anyone could send junk events, so use Sentry's inbound filters and rate limits if that happens.
 - A web build would report by default (`isReportingAllowed` is true on web). The fork ships iOS and Android only; revisit this before shipping a web build.
 - Merging upstream changes to `env.file` conflicts on these three lines. Keep this decision.
+
+## Correction, 2027-01-01
+
+This never reported anything from phones. On iOS and Android the app takes its Sentry settings from the mail server, not from `env.file`, our server serves none, and the Preferences switch is hidden because the server has no settings support.
+
+The NumberInbox superapp now starts Sentry itself, for crashes and errors only, with no opt-in. It reads only `SENTRY_DSN` from this `env.file`, so keep that line. See `lib/crash_reports.dart` in `numberinbox/superapp`.
