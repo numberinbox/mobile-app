@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jmap_dart_client/jmap/mail/email/email_address.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/notification/local_notification_config.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/notification/local_notification_manager.dart';
+import 'package:model/numberinbox/person_name.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -347,5 +348,16 @@ void main() {
       answerLaunchDetails({'notificationLaunchedApp': false});
       expect(await manager.wasAppLaunchedByNotification(), isTrue);
     });
+  });
+
+  test('names a NumberInbox sender by number and contact name', () {
+    hostPersonName = (_) => 'Dana';
+    addTearDown(() => hostPersonName = null);
+    final style = LocalNotificationManager.buildInboxStyleInformation(
+      title: 'Subject',
+      emailAddress: EmailAddress(null, '+12125550133@numberinbox.com'),
+    );
+
+    expect(style.summaryText, '<b>+12125550133 (Dana)</b>');
   });
 }

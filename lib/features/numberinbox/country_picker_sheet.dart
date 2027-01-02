@@ -1,3 +1,4 @@
+import 'package:model/numberinbox/person_name.dart';
 import 'package:flutter/material.dart';
 import 'package:jmap_dart_client/jmap/mail/email/email_address.dart';
 import 'package:numberinbox_phone/numberinbox_phone.dart' show resolvePhoneNumber;
@@ -26,5 +27,6 @@ Future<EmailAddress?> resolvePhoneRecipient(
     errorText: AppLocalizations.of(context).thisEmailAddressInvalid,
   );
   if (e164 == null) return null;
+  hostCountryChosen?.call(recipient.email ?? '', e164);
   return EmailAddress(recipient.name, '$e164@numberinbox.com');
 }

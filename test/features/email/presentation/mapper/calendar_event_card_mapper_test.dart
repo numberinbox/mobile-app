@@ -20,6 +20,7 @@ import 'package:tmail_ui_user/features/email/presentation/mapper/calendar_event_
 import 'package:tmail_ui_user/features/email/presentation/model/calendar_event_card_actions.dart';
 import 'package:tmail_ui_user/features/email/presentation/model/calendar_event_card_view_state.dart';
 import 'package:tmail_ui_user/main/localizations/app_localizations.dart';
+import 'package:model/numberinbox/person_name.dart';
 
 void main() {
   final appLocalizations = AppLocalizations();
@@ -309,6 +310,33 @@ void main() {
       ]);
       expect(who.lines, isEmpty);
       expect(who.action, isNull);
+    });
+
+    test('SHOULD show NumberInbox people by name and number', () {
+      hostPersonName = (number) => number == '+12125550133' ? 'Dana' : null;
+      addTearDown(() => hostPersonName = null);
+      final opened = <EmailAddress>[];
+      final mapper = _mapper(
+        event: _event(
+          method: EventMethod.request,
+          organizer: _organizer('', '+12125550133@numberinbox.com'),
+          attendees: [_attendee('', '+12125550134@numberinbox.com')],
+        ),
+        actions: _actions(addresses: (compose: null, open: opened.add)),
+      );
+      final who = _rowFor(mapper, appLocalizations.who);
+
+      expect(who.values.map((value) => value.text), [
+        'Dana',
+        '+12125550133',
+        '- ${appLocalizations.organizer}',
+      ]);
+      expect(who.lines.single.values.map((value) => value.text), [
+        '+12125550134',
+      ]);
+      expect(mapper.actorName, 'Dana');
+      who.values[1].onTap!();
+      expect(opened.single.email, '+12125550133@numberinbox.com');
     });
 
     test('SHOULD open the details of an address that is tapped', () {

@@ -1,3 +1,4 @@
+import 'package:model/numberinbox/person_name.dart';
 import 'package:tmail_ui_user/features/push_notification/presentation/notification/numberinbox_notification_target.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -225,6 +226,11 @@ class LocalNotificationManager {
   static String _senderLine(EmailAddress? address) {
     final email = address?.emailAddress ?? '';
     final name = address?.displayName ?? '';
+    final number = numberOfAddress(email);
+    if (number != null) {
+      final who = personName(email, name);
+      return who == null ? number : '$number ($who)';
+    }
     if (name.isEmpty || name == email) return email;
     if (email.isEmpty) return name;
     return '$email ($name)';

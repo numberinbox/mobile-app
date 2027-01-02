@@ -1,4 +1,5 @@
 
+import 'package:model/numberinbox/person_name.dart';
 import 'package:collection/collection.dart';
 import 'package:core/utils/app_logger.dart';
 import 'package:core/utils/external_link_policy.dart';
@@ -77,16 +78,20 @@ extension CalendarEventExtension on CalendarEvent {
     }
   }
 
-  String get organizerName => organizer?.name ?? organizer?.mailto?.value ?? '';
+  String get organizerName {
+    final address = organizer?.mailto?.value ?? '';
+    return personName(address, organizer?.name) ?? shownAddress(address);
+  }
 
   String getAttendeeNameEvent(
     AppLocalizations appLocalizations,
     List<String> listEmailAddressSender,
   ) {
-    final attendeeName = findAttendeeHasUpdatedStatus(listEmailAddressSender)
-        ?.name
-        ?.name
-        .trim();
+    final attendee = findAttendeeHasUpdatedStatus(listEmailAddressSender);
+    final address = attendee?.mailto?.mailAddress.value;
+    final attendeeName =
+        personName(address, attendee?.name?.name)?.trim() ??
+        numberOfAddress(address);
     return attendeeName?.isNotEmpty == true
         ? attendeeName!
         : appLocalizations.anAttendee;

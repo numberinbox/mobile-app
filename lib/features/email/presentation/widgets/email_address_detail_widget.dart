@@ -1,3 +1,4 @@
+import 'package:model/numberinbox/person_name.dart';
 import 'package:core/presentation/extensions/color_extension.dart';
 import 'package:core/presentation/extensions/string_extension.dart';
 import 'package:core/presentation/resources/image_paths.dart';
@@ -56,11 +57,15 @@ class EmailAddressDetailWidget extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 24),
-              if (emailAddress.displayName.isNotEmpty)
+              if (personName(
+                    emailAddress.emailAddress,
+                    emailAddress.displayName,
+                  )
+                  case final name?)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: SelectableText(
-                    emailAddress.displayName,
+                    name,
                     textAlign: TextAlign.center,
                     maxLines: 1,
                     style: ThemeUtils.textStyleM3HeadlineSmall.copyWith(
@@ -69,7 +74,7 @@ class EmailAddressDetailWidget extends StatelessWidget {
                   ),
                 ),
               EmailAddressWithCopyWidget(
-                label: emailAddress.emailAddress,
+                label: shownAddress(emailAddress.emailAddress),
                 copyLabelIcon: imagePaths.icCopy,
                 onCopyButtonAction: () =>
                     onCopyEmailAddressAction?.call(emailAddress),

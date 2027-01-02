@@ -12,6 +12,7 @@ import 'package:tmail_ui_user/features/email/presentation/model/smime_signature_
 import 'package:tmail_ui_user/features/email/presentation/widgets/information_sender_and_receiver_builder.dart';
 import 'package:tmail_ui_user/main/localizations/app_localizations_delegate.dart';
 import 'package:tmail_ui_user/main/localizations/localization_service.dart';
+import 'package:model/numberinbox/person_name.dart';
 
 void main() {
   group('InformationSenderAndReceiverBuilder::widgetTest', () {
@@ -31,6 +32,29 @@ void main() {
         home: Scaffold(body: child),
       );
     }
+
+    testWidgets('a NumberInbox sender shows as name and number', (
+      tester,
+    ) async {
+      hostPersonName = (_) => 'Dana';
+      addTearDown(() => hostPersonName = null);
+      await tester.pumpWidget(makeTestableWidget(
+        child: InformationSenderAndReceiverBuilder(
+          emailSelected: PresentationEmail(
+            id: EmailId(Id('a123')),
+            from: {EmailAddress(null, '+12125550133@numberinbox.com')},
+          ),
+          responsiveUtils: responsiveUtils,
+          imagePaths: imagePaths,
+          emailUnsubscribe: null,
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Dana'), findsOneWidget);
+      expect(find.text('+12125550133'), findsOneWidget);
+      expect(find.textContaining('numberinbox.com'), findsNothing);
+    });
 
     group('SMimeSignatureStatusIcon::test', () {
       testWidgets('should be displayed when sMimeStatus is `SMimeSignatureStatus.goodSignature`', (tester) async {

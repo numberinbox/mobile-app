@@ -7,6 +7,7 @@ import 'package:tmail_ui_user/features/numberinbox/country.dart';
 import 'package:tmail_ui_user/features/numberinbox/country_picker_sheet.dart';
 import 'package:tmail_ui_user/main/localizations/app_localizations_delegate.dart';
 import 'package:tmail_ui_user/main/localizations/localization_service.dart';
+import 'package:model/numberinbox/person_name.dart';
 
 void main() {
   Future<EmailAddress? Function()> pumpOpener(
@@ -120,6 +121,18 @@ void main() {
         isTrue,
       );
     });
+  });
+
+  testWidgets('a chosen country is told to the app around Mail', (tester) async {
+    final chosen = <(String, String)>[];
+    hostCountryChosen = (saved, number) => chosen.add((saved, number));
+    addTearDown(() => hostCountryChosen = null);
+    await pumpOpener(tester, EmailAddress('Somluck', '029009119'));
+    await searchCountry(tester, 'Thailand');
+    await tester.tap(find.widgetWithText(ListTile, 'Thailand'));
+    await tester.pumpAndSettle();
+
+    expect(chosen, [('029009119', '+6629009119')]);
   });
 
   group('CountryPickerSheet existing behavior', () {

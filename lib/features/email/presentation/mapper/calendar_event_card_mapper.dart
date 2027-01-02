@@ -1,3 +1,4 @@
+import 'package:model/numberinbox/person_name.dart';
 import 'package:collection/collection.dart';
 import 'package:date_format/date_format.dart' as date_format;
 import 'package:jmap_dart_client/jmap/mail/calendar/attendance/calendar_event_attendance.dart';
@@ -247,13 +248,13 @@ class CalendarEventCardMapper {
   }
 
   LinagoraEventParticipant _organizer(CalendarOrganizer organizer) {
-    final name = _nonBlank(organizer.name);
     final address = _nonBlank(organizer.mailto?.value);
+    final name = _nonBlank(personName(address, organizer.name));
     final onOpenEmailAddress = actions.onOpenEmailAddress;
 
     return LinagoraEventParticipant(
       name: name,
-      address: address,
+      address: address == null ? null : shownAddress(address),
       onAddressTap: address?.isNotEmpty == true && onOpenEmailAddress != null
           ? () => onOpenEmailAddress(organizer.toEmailAddress())
           : null,
@@ -261,13 +262,13 @@ class CalendarEventCardMapper {
   }
 
   LinagoraEventParticipant _attendee(CalendarAttendee attendee) {
-    final name = _nonBlank(attendee.name?.name);
     final address = _nonBlank(attendee.mailto?.mailAddress.value);
+    final name = _nonBlank(personName(address, attendee.name?.name));
     final onOpenEmailAddress = actions.onOpenEmailAddress;
 
     return LinagoraEventParticipant(
       name: name,
-      address: address,
+      address: address == null ? null : shownAddress(address),
       onAddressTap: address?.isNotEmpty == true && onOpenEmailAddress != null
           ? () => onOpenEmailAddress(attendee.toEmailAddress())
           : null,

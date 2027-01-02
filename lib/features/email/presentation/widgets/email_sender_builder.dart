@@ -1,4 +1,5 @@
 
+import 'package:model/numberinbox/person_name.dart';
 import 'package:core/presentation/extensions/color_extension.dart';
 import 'package:core/presentation/utils/style_utils.dart';
 import 'package:core/presentation/utils/theme_utils.dart';
@@ -27,6 +28,8 @@ class EmailSenderBuilder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final name = personName(emailAddress.emailAddress, emailAddress.displayName);
+    final number = numberOfAddress(emailAddress.emailAddress);
     return Transform.translate(
       offset: const Offset(-2, 0),
       child: SingleChildScrollView(
@@ -36,9 +39,9 @@ class EmailSenderBuilder extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (emailAddress.displayName.isNotEmpty)
+            if (name != null)
               MaterialTextButton(
-                label: emailAddress.displayName,
+                label: name,
                 onTap: () => openEmailAddressDetailAction?.call(context, emailAddress),
                 onLongPress: () {
                   AppUtils.copyEmailAddressToClipboard(context, emailAddress.emailAddress);
@@ -56,7 +59,7 @@ class EmailSenderBuilder extends StatelessWidget {
               ),
             if (showSenderEmail)
               MaterialTextButton(
-                label: '<${emailAddress.emailAddress}>',
+                label: number ?? '<${emailAddress.emailAddress}>',
                 onTap: () => openEmailAddressDetailAction?.call(context, emailAddress),
                 onLongPress: () {
                   AppUtils.copyEmailAddressToClipboard(context, emailAddress.emailAddress);

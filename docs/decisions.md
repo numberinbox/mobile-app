@@ -149,3 +149,10 @@ Categories: UX, UI, Product, Architecture, Infra, Tech.
 - Decided by: Manish Thakur, Codex chat, requesting a cosmetic consistency audit across NumberInbox.
 - Why: Match the name already shown by the standalone mobile app.
 - Scope: Web entry labels, install artwork and translated quota copy. Retain protocol names, identifiers and attribution.
+
+## 2027-01-02, [UX] Show a NumberInbox person by contact name, otherwise by number
+
+- Decision: for a `+E164@numberinbox.com` address (a test build can name another domain with `NUMBER_MAIL_DOMAIN`), Mail shows the phone contact's name, then the name the sender gave, then the number alone, never the address. The app around Mail supplies the contact name through `model/lib/numberinbox/person_name.dart` and is told which country was chosen for a number saved without one. Replies, forwards, sent mail and copied addresses are unchanged.
+- Decided by: Manish Thakur, Claude Code chat, January 2, 2027, approving the TDD plan to show people by name in every tab.
+- Why: In NumberInbox a person is their phone number; the address behind it means nothing to the reader.
+- Scope: Display only: `EmailAddress.asString`, the opened mail's sender and address details, the invitation card and local notifications. Other addresses behave as upstream.

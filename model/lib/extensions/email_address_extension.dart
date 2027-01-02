@@ -2,10 +2,13 @@ import 'package:core/presentation/extensions/capitalize_extension.dart';
 import 'package:core/presentation/extensions/string_extension.dart';
 import 'package:flutter/material.dart';
 import 'package:jmap_dart_client/jmap/mail/email/email_address.dart';
+import 'package:model/numberinbox/person_name.dart';
 
 extension EmailAddressExtension on EmailAddress {
 
   String asString() {
+    final number = numberOfAddress(emailAddress);
+    if (number != null) return personName(emailAddress, displayName) ?? number;
     if (displayName.isNotEmpty) {
       return displayName;
     } else if (emailAddress.isNotEmpty) {

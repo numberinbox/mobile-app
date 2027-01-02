@@ -9,6 +9,7 @@ import 'package:tmail_ui_user/features/composer/presentation/extensions/email_ac
 import 'package:tmail_ui_user/main/localizations/app_localizations.dart';
 import 'package:tmail_ui_user/main/localizations/app_localizations_delegate.dart';
 import 'package:tmail_ui_user/main/localizations/localization_service.dart';
+import 'package:model/numberinbox/person_name.dart';
 
 const _french = Locale('fr', 'FR');
 const _english = Locale('en', 'US');
@@ -160,6 +161,26 @@ void _forwardTests() {
 }
 
 void main() {
+  testWidgets('no name from the contacts is quoted into a reply', (
+    tester,
+  ) async {
+    hostPersonName = (_) => 'Dana';
+    addTearDown(() => hostPersonName = null);
+    final header = await _headerFor(
+      tester,
+      _english,
+      EmailActionType.reply,
+      presentationEmail: PresentationEmail(
+        subject: 'Hello',
+        receivedAt: UTCDate(DateTime(2026, 9, 25, 15, 56).toUtc()),
+        from: {EmailAddress(null, '+12125550133@numberinbox.com')},
+      ),
+    );
+
+    expect(header, contains('+12125550133@numberinbox.com'));
+    expect(header, isNot(contains('Dana')));
+  });
+
   group('EmailActionTypeExtension.getHeaderEmailQuoted', () {
     _replyTests();
     _dateTimeJoinerTests();
